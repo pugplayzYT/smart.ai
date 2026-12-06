@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chatbot</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            color: #222;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .dark-mode { background-color: #1e272e; color: #ecf0f1; }
+        .dark-mode .container,
+        .dark-mode .settings-modal,
+        .dark-mode .pro-modal { background-color: #2c3e50; color: #ecf0f1; }
+        .dark-mode .chat-container,
+        .dark-mode .input-container,
+        .dark-mode .chat-header { border-color: #3d566e; }
+        .dark-mode #user-input { background-color: #34495e; color: #ecf0f1; border-color: #4a6580; }
+        .dark-mode .plan-card { background-color: #34495e; border-color: #4a6580; }
+        .dark-mode .plan-card.pro-card { background-color: #263849; border-color: #f39c12; }
+
+        .sidebar {
+            width: 240px;
+            background-color: #2c3e50;
+            color: #ecf0f1;
+            padding: 20px;
+            box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+            position: fixed;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar h2 { font-size: 18px; margin-top: 0; margin-bottom: 16px; }
+
+        .model-select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #34495e;
+            background-color: #34495e;
+            color: #ecf0f1;
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+
+        .pro-sidebar-box {
+            border-radius: 8px;
+            padding: 14px;
+            margin-top: 8px;
+            border: 1px solid #4a6075;
+            background-color: #34495e;
+            transition: all 0.2s ease;
+        }
+
+        .pro-sidebar-box.locked {
+            background-color: #233140;
+            border: 1px dashed #637381;
+            color: #95a5a6;
+        }
+
+        .pro-sidebar-box.locked .pro-model-label {
+            opacity: 0.6;
+            cursor: not-allowed;
+            user-select: none;
+        }
+
+        .pro-model-label {
+            font-weight: bold;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .pro-badge {
+            background-color: #f39c12;
+            color: #1e272e;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 2px 6px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .pro-sidebar-box.locked .pro-badge {
+            background-color: #5d6d7e;
+            color: #d5dbdb;
+        }
+
+        .pro-subtext { font-size: 12px; margin: 0 0 12px 0; line-height: 1.4; }
+
+        .upgrade-big-btn {
+            width: 100%;
+            padding: 12px 14px;
+            border: none;
+            border-radius: 6px;
+            background-color: #f39c12;
+            color: #1e272e;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+        }
+
+        .upgrade-big-btn:hover { background-color: #e67e22; }
+        .upgrade-big-btn:active { transform: scale(0.98); }
+
+        .pro-quota-box {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #1e2b37;
+            border-radius: 6px;
+            font-size: 13px;
+            display: none;
+        }
+
+        .pro-quota-bar-bg {
+            width: 100%;
+            height: 6px;
+            background-color: #3d566e;
+            border-radius: 3px;
+            margin-top: 6px;
+            overflow: hidden;
+        }
+
+        .pro-quota-bar-fill {
+            height: 100%;
+            background-color: #2ecc71;
+            width: 100%;
+            transition: width 0.3s ease;
+        }
+
+        .container {
+            margin-left: 270px;
+            width: 100%;
+            max-width: 560px;
+            margin-top: 40px;
+            margin-bottom: 40px;
+            background-color: #fff;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            height: fit-content;
+        }
+
+        .chat-header {
+            padding: 14px 20px;
+            border-bottom: 1px solid #ccc;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: bold;
+        }
+
+        .chat-container {
+            border-bottom: 1px solid #ccc;
+            padding: 20px;
+            height: 400px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message {
+            margin-bottom: 10px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            max-width: 80%;
+            word-wrap: break-word;
+            line-height: 1.4;
+        }
+
+        .user-message { text-align: right; background-color: #3f88c5; color: #fff; align-self: flex-end; }
+        .bot-message { text-align: left; background-color: #2ecc71; color: #fff; align-self: flex-start; }
+        .bot-message.pro-reply { background-color: #8e44ad; }
+
+        .input-container {
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-top: 1px solid #ccc;
+        }
+
+        #user-input { flex: 1; padding: 10px; border-radius: 5px; border: 1px solid #ccc; font-size: 15px; }
+
+        #send-button, #file-button, #settings-button {
+            padding: 10px 14px;
+            border: none;
+            border-radius: 5px;
+            background-color: #3f88c5;
+            color: #fff;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            white-space: nowrap;
+        }
+
+        #send-button:hover, #file-button:hover, #settings-button:hover { background-color: #30647a; }
+        #send-button:disabled { background-color: #95a5a6; cursor: not-allowed; }
+        #file-input { display: none; }
+
+        .warning {
+            text-align: center;
+            padding: 10px;
+            font-size: 12px;
+            color: #a94442;
+            background-color: #f2dede;
+            border: 1px solid #ebccd1;
+            border-radius: 5px;
+            margin: 14px 20px;
+        }
+
+        .settings-overlay, .pro-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.55);
+            z-index: 999;
+        }
+
+        .settings-modal, .pro-modal {
+            display: none;
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #fff;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            max-width: 420px;
+            width: 92%;
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+
+        .pro-modal { max-width: 560px; }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .modal-header h2 { margin: 0; font-size: 20px; }
+
+        .close-btn {
+            background: transparent;
+            border: none;
+            font-size: 22px;
+            cursor: pointer;
+            color: inherit;
+            line-height: 1;
+        }
+
+        .settings-button {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 12px;
+        }
+
+        .settings-button select, .settings-button button {
+            padding: 8px 12px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .settings-button select { background-color: #f4f4f4; color: #333; }
+
+        .plans-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .plan-card {
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 16px;
+            background-color: #f9f9f9;
+        }
+
+        .plan-card.pro-card { border: 2px solid #f39c12; background-color: #fffaf0; }
+        .plan-card h3 { margin: 0 0 4px 0; font-size: 17px; }
+        .plan-price { font-size: 22px; font-weight: bold; margin-bottom: 10px; }
+        .plan-price span { font-size: 12px; font-weight: normal; opacity: 0.75; display: block; }
+        .plan-card ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
+
+        .checkout-section { margin-top: 14px; text-align: center; }
+
+        .checkout-status {
+            font-size: 13px;
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 6px;
+            display: none;
+        }
+
+        .checkout-status.info { display: block; background-color: #eaf4fc; color: #1b4f72; border: 1px solid #aed6f1; }
+        .checkout-status.error { display: block; background-color: #fdedec; color: #922b21; border: 1px solid #f5b7b1; }
+        .checkout-status.success { display: block; background-color: #eafaf1; color: #1e8449; border: 1px solid #a9dfbf; }
+
+        #iframe-wrapper { display: none; margin-top: 14px; text-align: center; }
+        #pugland-checkout { width: 100%; max-width: 460px; height: 560px; border: 0; border-radius: 12px; background: #fff; }
+
+        .verify-btn {
+            margin-top: 10px;
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            background-color: #2ecc71;
+            color: #fff;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .verify-btn:hover { background-color: #27ae60; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet"></script>
+</head>
+<body>
+    <div class="sidebar">
+        <h2 id="ui-models-title">Models</h2>
+        <select class="model-select" id="model-select" onchange="selectModel()">
+            <option value="1.0" id="opt-10">1.0 - Not that smart but fast</option>
+            <option value="1.5" id="pro-option" disabled>🔒 1.5 Pro - File Uploads (Locked)</option>
+        </select>
+
+        <div class="pro-sidebar-box locked" id="pro-sidebar-box">
+            <div class="pro-model-label" id="pro-model-label"></div>
+            <p class="pro-subtext" id="pro-subtext"></p>
+            <button class="upgrade-big-btn" id="upgrade-pro-btn" onclick="openProModal()"></button>
+
+            <div class="pro-quota-box" id="pro-quota-box">
+                <div id="pro-quota-text"></div>
+                <div class="pro-quota-bar-bg">
+                    <div class="pro-quota-bar-fill" id="pro-quota-bar"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="chat-header">
+            <span id="active-model-label"></span>
+            <span id="header-quota-label" style="font-size: 12px; opacity: 0.8;"></span>
+        </div>
+        <div class="chat-container" id="chat-container"></div>
+        <div class="input-container">
+            <input type="text" id="user-input">
+            <button id="send-button" onclick="handleSendClick()"></button>
+            <input type="file" id="file-input" accept="image/*" onchange="handleFileUpload(event)">
+            <button id="file-button" onclick="triggerFileInput()" style="display: none;"></button>
+            <button id="settings-button" onclick="toggleSettings()"></button>
+        </div>
+        <div class="warning" id="warning-message" style="display: none;"></div>
+        <div class="warning" id="pro-limit-warning" style="display: none;"></div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="settings-overlay" id="settings-overlay" onclick="closeSettings()"></div>
+    <div class="settings-modal" id="settings-modal">
+        <div class="modal-header">
+            <h2 id="ui-settings-title">Settings</h2>
+            <button class="close-btn" onclick="closeSettings()">&times;</button>
+        </div>
+        <div class="settings-button">
+            <label for="theme-toggle" id="ui-theme-label"></label>
+            <button id="theme-toggle" onclick="toggleTheme()"></button>
+        </div>
+        <div class="settings-button">
+            <label for="language-select" id="ui-lang-label"></label>
+            <select id="language-select" onchange="selectLanguage()">
+                <option value="en" id="lang-opt-en">English</option>
+                <option value="es" id="lang-opt-es">Spanish</option>
+                <option value="fr" id="lang-opt-fr">French</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Upgrade to Pro Modal -->
+    <div class="pro-overlay" id="pro-overlay" onclick="closeProModal()"></div>
+    <div class="pro-modal" id="pro-modal">
+        <div class="modal-header">
+            <h2 id="ui-pro-modal-title"></h2>
+            <button class="close-btn" onclick="closeProModal()">&times;</button>
+        </div>
+
+        <div id="plans-view">
+            <div class="plans-grid">
+                <div class="plan-card">
+                    <h3 id="ui-free-title"></h3>
+                    <div class="plan-price" id="ui-free-price"></div>
+                    <ul id="ui-free-list"></ul>
+                </div>
+                <div class="plan-card pro-card">
+                    <h3 id="ui-pro-title"></h3>
+                    <div class="plan-price" id="ui-pro-price"></div>
+                    <ul id="ui-pro-list"></ul>
+                </div>
+            </div>
+
+            <div class="checkout-section">
+                <button class="upgrade-big-btn" id="start-checkout-btn" onclick="startPuglandCheckout()"></button>
+            </div>
+        </div>
+
+        <div class="checkout-status" id="checkout-status"></div>
+
+        <div id="iframe-wrapper">
+            <p id="checkout-totals" style="font-size: 13px; margin: 0 0 10px 0;"></p>
+            <iframe id="pugland-checkout" src="" title="Pugland Pay Checkout"></iframe>
+            <div>
+                <button class="verify-btn" id="ui-verify-btn" onclick="verifyPuglandSession(activeSessionId)"></button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const PUGLAND_API_BASE = 'https://iamrealpug.pythonanywhere.com';
+        const PUGLAND_API_KEY = 'pg_live_HIA5eBu4Tr639X2KOZH-EV-6MOX6UUjTnqYPVQL6n18';
+        const PRO_DAILY_LIMIT = 25;
+
+        const i18n = {
+            en: {
+                models: 'Models',
+                opt10: '1.0 - Not that smart but fast',
+                opt15Locked: '🔒 1.5 Pro - File Uploads (Locked)',
+                opt15Unlocked: '1.5 Pro - File Uploads (25 msgs/day)',
+                proModelLocked: '🔒 Model 1.5 (Pro)',
+                proModelUnlocked: 'Model 1.5 (Pro)',
+                badgeLocked: 'LOCKED',
+                badgeUnlocked: 'UNLOCKED',
+                proSubLocked: 'Unlock Model 1.5 with image scanning & 25 Pro messages/day. One-time 0.05 Rent payment.',
+                proSubUnlocked: 'You have full access to Model 1.5.',
+                upgradeBtn: 'Upgrade to Pro',
+                quotaLeft: (rem, max) => `1.5 Pro messages left today: ${rem} / ${max}`,
+                header10: 'Model 1.0 (Free)',
+                header15: 'Model 1.5 (Pro)',
+                unlimited: 'Unlimited messages',
+                headerQuota: (rem, max) => `${rem} / ${max} messages left today`,
+                placeholder: 'Type your message...',
+                send: 'Send',
+                uploadFile: 'Upload File',
+                settings: 'Settings',
+                betaWarning: 'Warning: This is a beta version and may provide incorrect information. Model 1.5 is smarter but slower.',
+                limitWarning: 'You have used all 25 Model 1.5 (Pro) messages for today. Switch to Model 1.0 or come back tomorrow!',
+                toggleTheme: 'Toggle Theme',
+                toggleBtn: 'Toggle',
+                language: 'Language',
+                langEn: 'English',
+                langEs: 'Spanish',
+                langFr: 'French',
+                proModalTitle: 'Upgrade to Pro (Model 1.5)',
+                freeTitle: 'Free',
+                freePrice: '0 Rent<span>Forever free</span>',
+                freeList: ['Model 1.0 (fast, basic replies)', 'Unlimited messages', 'Built-in math solver', 'No image uploads'],
+                proTitle: 'Pro (Model 1.5)',
+                proPrice: '0.05 Rent<span>One-time payment (+10% Rent tax)</span>',
+                proList: ['<strong>Unlock Model 1.5 (Pro)</strong>', '<strong>25 Pro messages per day</strong>', 'File uploads & image scanning', 'Lifetime one-time unlock'],
+                payBtn: 'Pay 0.05 Rent with Pugland Pay',
+                creatingCheckout: 'Creating checkout session...',
+                connectingPay: 'Connecting to Pugland Pay...',
+                totals: (sub, tax, tot) => `Subtotal: ${sub} Rent | Tax (10%): ${tax} Rent | Total: ${tot} Rent`,
+                completeCheckout: 'Complete your payment inside the Pugland Pay window below.',
+                checkoutErr: (msg) => `Could not start checkout: ${msg}`,
+                noSession: 'No active checkout session to verify.',
+                verifying: 'Verifying payment with Pugland...',
+                verified: 'Payment verified! Model 1.5 (Pro) unlocked.',
+                pendingStatus: (st) => `Payment status is currently "${st}". Complete checkout in the iframe first.`,
+                verifyErr: (msg) => `Verification failed: ${msg}`,
+                verifyBtn: 'I Completed Payment — Verify Now',
+                modelLoading: 'Image model is still loading, please try again in a second.',
+                prediction: (cls, prob) => `[1.5 Pro Vision] Prediction: ${cls} - Probability: ${prob}`,
+                mathResult: (res, isPro) => (isPro ? '[1.5 Pro Math] ' : '') + `Result: ${res}`,
+                invalidMath: 'Invalid math expression.'
+            },
+            es: {
+                models: 'Modelos',
+                opt10: '1.0 - No tan inteligente pero rápido',
+                opt15Locked: '🔒 1.5 Pro - Carga de archivos (Bloqueado)',
+                opt15Unlocked: '1.5 Pro - Carga de archivos (25 msgs/día)',
+                proModelLocked: '🔒 Modelo 1.5 (Pro)',
+                proModelUnlocked: 'Modelo 1.5 (Pro)',
+                badgeLocked: 'BLOQUEADO',
+                badgeUnlocked: 'DESBLOQUEADO',
+                proSubLocked: 'Desbloquea el Modelo 1.5 con escaneo de imágenes y 25 mensajes Pro/día. Pago único de 0.05 Rent.',
+                proSubUnlocked: 'Tienes acceso completo al Modelo 1.5.',
+                upgradeBtn: 'Mejorar a Pro',
+                quotaLeft: (rem, max) => `Mensajes 1.5 Pro restantes hoy: ${rem} / ${max}`,
+                header10: 'Modelo 1.0 (Gratis)',
+                header15: 'Modelo 1.5 (Pro)',
+                unlimited: 'Mensajes ilimitados',
+                headerQuota: (rem, max) => `${rem} / ${max} mensajes restantes hoy`,
+                placeholder: 'Escribe tu mensaje...',
+                send: 'Enviar',
+                uploadFile: 'Subir archivo',
+                settings: 'Configuraciones',
+                betaWarning: 'Advertencia: Esta es una versión beta y puede dar información incorrecta. El Modelo 1.5 es más inteligente pero más lento.',
+                limitWarning: 'Has usado tus 25 mensajes del Modelo 1.5 (Pro) de hoy. ¡Cambia al Modelo 1.0 o vuelve mañana!',
+                toggleTheme: 'Cambiar tema',
+                toggleBtn: 'Cambiar',
+                language: 'Idioma',
+                langEn: 'Inglés',
+                langEs: 'Español',
+                langFr: 'Francés',
+                proModalTitle: 'Mejorar a Pro (Modelo 1.5)',
+                freeTitle: 'Gratis',
+                freePrice: '0 Rent<span>Gratis para siempre</span>',
+                freeList: ['Modelo 1.0 (rápido, respuestas básicas)', 'Mensajes ilimitados', 'Calculadora matemática integrada', 'Sin subida de imágenes'],
+                proTitle: 'Pro (Modelo 1.5)',
+                proPrice: '0.05 Rent<span>Pago único (+10% impuesto Rent)</span>',
+                proList: ['<strong>Desbloquea el Modelo 1.5 (Pro)</strong>', '<strong>25 mensajes Pro por día</strong>', 'Subida de archivos y escaneo de imágenes', 'Desbloqueo único de por vida'],
+                payBtn: 'Pagar 0.05 Rent con Pugland Pay',
+                creatingCheckout: 'Creando sesión de pago...',
+                connectingPay: 'Conectando con Pugland Pay...',
+                totals: (sub, tax, tot) => `Subtotal: ${sub} Rent | Impuesto (10%): ${tax} Rent | Total: ${tot} Rent`,
+                completeCheckout: 'Completa tu pago dentro de la ventana de Pugland Pay abajo.',
+                checkoutErr: (msg) => `No se pudo iniciar el pago: ${msg}`,
+                noSession: 'No hay ninguna sesión de pago activa para verificar.',
+                verifying: 'Verificando pago con Pugland...',
+                verified: '¡Pago verificado! Modelo 1.5 (Pro) desbloqueado.',
+                pendingStatus: (st) => `El estado del pago es "${st}". Completa el pago en la ventana primero.`,
+                verifyErr: (msg) => `Error al verificar: ${msg}`,
+                verifyBtn: 'Ya completé el pago — Verificar ahora',
+                modelLoading: 'El modelo de imágenes aún se está cargando, inténtalo en un segundo.',
+                prediction: (cls, prob) => `[1.5 Pro Visión] Predicción: ${cls} - Probabilidad: ${prob}`,
+                mathResult: (res, isPro) => (isPro ? '[1.5 Pro Mate] ' : '') + `Resultado: ${res}`,
+                invalidMath: 'Expresión matemática no válida.'
+            },
+            fr: {
+                models: 'Modèles',
+                opt10: '1.0 - Pas si intelligent mais rapide',
+                opt15Locked: '🔒 1.5 Pro - Envoi de fichiers (Verrouillé)',
+                opt15Unlocked: '1.5 Pro - Envoi de fichiers (25 msgs/jour)',
+                proModelLocked: '🔒 Modèle 1.5 (Pro)',
+                proModelUnlocked: 'Modèle 1.5 (Pro)',
+                badgeLocked: 'VERROUILLÉ',
+                badgeUnlocked: 'DÉVERROUILLÉ',
+                proSubLocked: 'Débloquez le Modèle 1.5 avec analyse d\'images et 25 messages Pro/jour. Paiement unique de 0.05 Rent.',
+                proSubUnlocked: 'Vous avez un accès complet au Modèle 1.5.',
+                upgradeBtn: 'Passer à Pro',
+                quotaLeft: (rem, max) => `Messages 1.5 Pro restants aujourd'hui : ${rem} / ${max}`,
+                header10: 'Modèle 1.0 (Gratuit)',
+                header15: 'Modèle 1.5 (Pro)',
+                unlimited: 'Messages illimités',
+                headerQuota: (rem, max) => `${rem} / ${max} messages restants aujourd'hui`,
+                placeholder: 'Tapez votre message...',
+                send: 'Envoyer',
+                uploadFile: 'Importer',
+                settings: 'Paramètres',
+                betaWarning: 'Avertissement : Version bêta pouvant fournir des informations inexactes. Le Modèle 1.5 est plus intelligent mais plus lent.',
+                limitWarning: 'Vous avez utilisé vos 25 messages Modèle 1.5 (Pro) aujourd\'hui. Passez au Modèle 1.0 ou revenez demain !',
+                toggleTheme: 'Changer le thème',
+                toggleBtn: 'Basculer',
+                language: 'Langue',
+                langEn: 'Anglais',
+                langEs: 'Espagnol',
+                langFr: 'Français',
+                proModalTitle: 'Passer à Pro (Modèle 1.5)',
+                freeTitle: 'Gratuit',
+                freePrice: '0 Rent<span>Gratuit à vie</span>',
+                freeList: ['Modèle 1.0 (rapide, réponses simples)', 'Messages illimités', 'Calculatrice intégrée', 'Pas d\'envoi d\'images'],
+                proTitle: 'Pro (Modèle 1.5)',
+                proPrice: '0.05 Rent<span>Paiement unique (+10% taxe Rent)</span>',
+                proList: ['<strong>Débloquez le Modèle 1.5 (Pro)</strong>', '<strong>25 messages Pro par jour</strong>', 'Envoi de fichiers et analyse d\'images', 'Déblocage unique à vie'],
+                payBtn: 'Payer 0.05 Rent avec Pugland Pay',
+                creatingCheckout: 'Création de la session de paiement...',
+                connectingPay: 'Connexion à Pugland Pay...',
+                totals: (sub, tax, tot) => `Sous-total : ${sub} Rent | Taxe (10%) : ${tax} Rent | Total : ${tot} Rent`,
+                completeCheckout: 'Effectuez votre paiement dans la fenêtre Pugland Pay ci-dessous.',
+                checkoutErr: (msg) => `Impossible de démarrer le paiement : ${msg}`,
+                noSession: 'Aucune session de paiement active à vérifier.',
+                verifying: 'Vérification du paiement avec Pugland...',
+                verified: 'Paiement vérifié ! Modèle 1.5 (Pro) débloqué.',
+                pendingStatus: (st) => `Le statut du paiement est "${st}". Terminez d'abord le paiement dans la fenêtre.`,
+                verifyErr: (msg) => `Échec de la vérification : ${msg}`,
+                verifyBtn: 'J\'ai payé — Vérifier maintenant',
+                modelLoading: 'Le modèle d\'image est encore en chargement, réessayez dans une seconde.',
+                prediction: (cls, prob) => `[1.5 Pro Vision] Prédiction : ${cls} - Probabilité : ${prob}`,
+                mathResult: (res, isPro) => (isPro ? '[1.5 Pro Maths] ' : '') + `Résultat : ${res}`,
+                invalidMath: 'Expression mathématique invalide.'
+            }
+        };
+
+        var selectedModel = '1.0';
+        var selectedLanguage = 'en';
+        var net = null;
+        var isDarkMode = false;
+        var activeSessionId = null;
+
+        function t(key, ...args) {
+            var val = (i18n[selectedLanguage] && i18n[selectedLanguage][key]) || i18n.en[key];
+            return typeof val === 'function' ? val(...args) : val;
+        }
+
+        async function loadModel() {
+            try {
+                net = await mobilenet.load();
+                console.log("Model loaded");
+            } catch (e) {
+                console.error("Failed to load MobileNet:", e);
+            }
+        }
+        loadModel();
+
+        // Uses local server.py proxy on localhost; direct API on hosted origins (requires CORS on backend)
+        async function puglandFetch(path, options) {
+            var isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+            if (isLocal) {
+                var localPath = path.replace('/pay-api/v1', '/api');
+                return await fetch(localPath, {
+                    method: (options && options.method) || 'GET',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: options && options.body
+                });
+            }
+            return await fetch(PUGLAND_API_BASE + path, {
+                method: (options && options.method) || 'GET',
+                headers: {
+                    'Authorization': 'Bearer ' + PUGLAND_API_KEY,
+                    'Content-Type': 'application/json'
+                },
+                body: options && options.body
+            });
+        }
+
+        function isProUnlocked() { return localStorage.getItem('chatbot_pro_15_unlocked') === 'true'; }
+        function setProUnlocked() { localStorage.setItem('chatbot_pro_15_unlocked', 'true'); updateProUI(); }
+
+        function getTodayKey() {
+            var now = new Date();
+            return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        }
+
+        function getProMessagesUsedToday() {
+            return parseInt(localStorage.getItem('chatbot_pro_15_usage_' + getTodayKey()) || '0', 10);
+        }
+
+        function incrementProMessagesUsedToday() {
+            var key = 'chatbot_pro_15_usage_' + getTodayKey();
+            localStorage.setItem(key, String(getProMessagesUsedToday() + 1));
+            updateProUI();
+        }
+
+        function getProMessagesRemaining() {
+            return Math.max(0, PRO_DAILY_LIMIT - getProMessagesUsedToday());
+        }
+
+        function applyTranslations() {
+            document.getElementById('ui-models-title').textContent = t('models');
+            document.getElementById('opt-10').textContent = t('opt10');
+            document.getElementById('upgrade-pro-btn').textContent = t('upgradeBtn');
+            document.getElementById('user-input').placeholder = t('placeholder');
+            document.getElementById('send-button').textContent = t('send');
+            document.getElementById('file-button').textContent = t('uploadFile');
+            document.getElementById('settings-button').textContent = t('settings');
+            document.getElementById('warning-message').textContent = t('betaWarning');
+            document.getElementById('pro-limit-warning').textContent = t('limitWarning');
+            document.getElementById('ui-settings-title').textContent = t('settings');
+            document.getElementById('ui-theme-label').textContent = t('toggleTheme');
+            document.getElementById('theme-toggle').textContent = t('toggleBtn');
+            document.getElementById('ui-lang-label').textContent = t('language');
+            document.getElementById('lang-opt-en').textContent = t('langEn');
+            document.getElementById('lang-opt-es').textContent = t('langEs');
+            document.getElementById('lang-opt-fr').textContent = t('langFr');
+            document.getElementById('ui-pro-modal-title').textContent = t('proModalTitle');
+            document.getElementById('ui-free-title').textContent = t('freeTitle');
+            document.getElementById('ui-free-price').innerHTML = t('freePrice');
+            document.getElementById('ui-free-list').innerHTML = t('freeList').map(item => `<li>${item}</li>`).join('');
+            document.getElementById('ui-pro-title').textContent = t('proTitle');
+            document.getElementById('ui-pro-price').innerHTML = t('proPrice');
+            document.getElementById('ui-pro-list').innerHTML = t('proList').map(item => `<li>${item}</li>`).join('');
+            document.getElementById('start-checkout-btn').textContent = t('payBtn');
+            document.getElementById('ui-verify-btn').textContent = t('verifyBtn');
+            updateProUI();
+        }
+
+        function updateProUI() {
+            var unlocked = isProUnlocked();
+            var proOption = document.getElementById('pro-option');
+            var proBox = document.getElementById('pro-sidebar-box');
+            var proLabel = document.getElementById('pro-model-label');
+            var proSubtext = document.getElementById('pro-subtext');
+            var upgradeBtn = document.getElementById('upgrade-pro-btn');
+            var quotaBox = document.getElementById('pro-quota-box');
+            var quotaText = document.getElementById('pro-quota-text');
+            var quotaBar = document.getElementById('pro-quota-bar');
+            var limitWarning = document.getElementById('pro-limit-warning');
+            var sendBtn = document.getElementById('send-button');
+            var fileBtn = document.getElementById('file-button');
+            var headerModelLabel = document.getElementById('active-model-label');
+            var headerQuotaLabel = document.getElementById('header-quota-label');
+
+            if (unlocked) {
+                proOption.disabled = false;
+                proOption.textContent = t('opt15Unlocked');
+                proBox.classList.remove('locked');
+                proLabel.innerHTML = `<span>${t('proModelUnlocked')}</span><span class="pro-badge">${t('badgeUnlocked')}</span>`;
+                proSubtext.textContent = t('proSubUnlocked');
+                upgradeBtn.style.display = 'none';
+                quotaBox.style.display = 'block';
+
+                var remaining = getProMessagesRemaining();
+                quotaText.textContent = t('quotaLeft', remaining, PRO_DAILY_LIMIT);
+                quotaBar.style.width = ((remaining / PRO_DAILY_LIMIT) * 100) + '%';
+                quotaBar.style.backgroundColor = remaining > 5 ? '#2ecc71' : (remaining > 0 ? '#f39c12' : '#e74c3c');
+            } else {
+                proOption.disabled = true;
+                proOption.textContent = t('opt15Locked');
+                proBox.classList.add('locked');
+                proLabel.innerHTML = `<span>${t('proModelLocked')}</span><span class="pro-badge">${t('badgeLocked')}</span>`;
+                proSubtext.textContent = t('proSubLocked');
+                upgradeBtn.style.display = 'block';
+                quotaBox.style.display = 'none';
+            }
+
+            if (selectedModel === '1.5') {
+                var rem = getProMessagesRemaining();
+                headerModelLabel.textContent = t('header15');
+                headerQuotaLabel.textContent = t('headerQuota', rem, PRO_DAILY_LIMIT);
+                fileBtn.style.display = 'inline-block';
+                limitWarning.style.display = rem <= 0 ? 'block' : 'none';
+                sendBtn.disabled = rem <= 0;
+            } else {
+                headerModelLabel.textContent = t('header10');
+                headerQuotaLabel.textContent = t('unlimited');
+                fileBtn.style.display = 'none';
+                limitWarning.style.display = 'none';
+                sendBtn.disabled = false;
+            }
+        }
+
+        function selectModel() {
+            var modelSelect = document.getElementById('model-select');
+            if (modelSelect.value === '1.5' && !isProUnlocked()) {
+                modelSelect.value = '1.0';
+                openProModal();
+                return;
+            }
+            selectedModel = modelSelect.value;
+            document.getElementById('warning-message').style.display = (selectedModel === '1.5') ? 'block' : 'none';
+            updateProUI();
+        }
+
+        function openProModal() {
+            document.getElementById('pro-overlay').style.display = 'block';
+            document.getElementById('pro-modal').style.display = 'block';
+            document.getElementById('plans-view').style.display = 'block';
+            document.getElementById('iframe-wrapper').style.display = 'none';
+            setCheckoutStatus('', '');
+        }
+
+        function closeProModal() {
+            document.getElementById('pro-overlay').style.display = 'none';
+            document.getElementById('pro-modal').style.display = 'none';
+        }
+
+        function setCheckoutStatus(type, message) {
+            var el = document.getElementById('checkout-status');
+            el.className = 'checkout-status' + (type ? ' ' + type : '');
+            el.textContent = message;
+            el.style.display = type ? 'block' : 'none';
+        }
+
+        async function startPuglandCheckout() {
+            var btn = document.getElementById('start-checkout-btn');
+            btn.disabled = true;
+            btn.textContent = t('creatingCheckout');
+            setCheckoutStatus('info', t('connectingPay'));
+
+            try {
+                var res = await puglandFetch('/pay-api/v1/checkout-sessions', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        item_name: 'Model 1.5 Pro Upgrade',
+                        description: 'One-time unlock for Model 1.5 Pro (25 messages/day + image uploads)',
+                        amount_rent: '0.05',
+                        metadata: { order_id: 'pro15_' + Date.now() }
+                    })
+                });
+
+                var data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || data.message || ('HTTP ' + res.status));
+
+                activeSessionId = data.id;
+                document.getElementById('plans-view').style.display = 'none';
+                document.getElementById('checkout-totals').textContent = t(
+                    'totals',
+                    data.subtotal_rent || '0.05',
+                    data.tax_rent || '0.005',
+                    data.total_rent || '0.055'
+                );
+                document.getElementById('pugland-checkout').src = data.checkout_url;
+                document.getElementById('iframe-wrapper').style.display = 'block';
+                setCheckoutStatus('info', t('completeCheckout'));
+            } catch (err) {
+                setCheckoutStatus('error', t('checkoutErr', err.message));
+            } finally {
+                btn.disabled = false;
+                btn.textContent = t('payBtn');
+            }
+        }
+
+        async function verifyPuglandSession(sessionId) {
+            if (!sessionId) {
+                setCheckoutStatus('error', t('noSession'));
+                return;
+            }
+            setCheckoutStatus('info', t('verifying'));
+
+            try {
+                var res = await puglandFetch('/pay-api/v1/checkout-sessions/' + encodeURIComponent(sessionId));
+                var session = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(session.error || session.message || ('HTTP ' + res.status));
+
+                if (session.status === 'completed') {
+                    setProUnlocked();
+                    setCheckoutStatus('success', t('verified'));
+                    document.getElementById('model-select').value = '1.5';
+                    selectModel();
+                    setTimeout(closeProModal, 1200);
+                } else {
+                    setCheckoutStatus('info', t('pendingStatus', session.status || 'pending'));
+                }
+            } catch (err) {
+                setCheckoutStatus('error', t('verifyErr', err.message));
+            }
+        }
+
+        window.addEventListener('message', async function(event) {
+            if (event.origin !== PUGLAND_API_BASE) return;
+            if (event.data && event.data.type === 'pugland.pay.completed') {
+                await verifyPuglandSession(event.data.session_id || activeSessionId);
+            }
+        });
+
+        function selectLanguage() {
+            selectedLanguage = document.getElementById('language-select').value;
+            applyTranslations();
+        }
+
+        function toggleTheme() {
+            isDarkMode = !isDarkMode;
+            document.body.classList.toggle('dark-mode', isDarkMode);
+        }
+
+        function toggleSettings() {
+            var modal = document.getElementById('settings-modal');
+            var overlay = document.getElementById('settings-overlay');
+            var open = modal.style.display === 'block';
+            modal.style.display = open ? 'none' : 'block';
+            overlay.style.display = open ? 'none' : 'block';
+        }
+
+        function closeSettings() {
+            document.getElementById('settings-modal').style.display = 'none';
+            document.getElementById('settings-overlay').style.display = 'none';
+        }
+
+        var responses = [
+            "I'm sorry, I didn't understand that. Could you please provide more details?|Lo siento, no entendí eso. ¿Podrías darme más detalles?|Je suis désolé, je n'ai pas compris cela. Pourriez-vous fournir plus de détails ?",
+            "That's interesting! Let me think about that for a moment...|¡Eso es interesante! Déjame pensar en eso por un momento...|C'est intéressant ! Laissez-moi réfléchir à cela un moment...",
+            "I'm not sure what you mean. How can I assist you?|No estoy seguro de lo que quieres decir. ¿Cómo puedo ayudarte?|Je ne suis pas sûr de ce que vous voulez dire. Comment puis-je vous aider ?",
+            "That's a great question! Please hold on while I find the answer.|¡Esa es una gran pregunta! Por favor, espera mientras encuentro la respuesta.|C'est une excellente question ! Veuillez patienter pendant que je trouve la réponse.",
+            "I'm constantly learning! Let's work together to find a solution.|¡Estoy aprendiendo constantemente! Trabajemos juntos para encontrar una solución.|J'apprends constamment ! Travaillons ensemble pour trouver une solution.",
+            "Interesting, tell me more. I'm processing your request.|Interesante, dime más. Estoy procesando tu solicitud.|Intéressant, dites-m'en plus. Je traite votre demande."
+        ];
+
+        var proResponses = [
+            "[1.5 Pro] Great point — breaking this down step by step will give you the clearest answer. What part do you want to tackle first?|[1.5 Pro] Buen punto: dividir esto paso a paso te dará la respuesta más clara. ¿Qué parte quieres abordar primero?|[1.5 Pro] Excellent point — décomposer cela étape par étape vous donnera la réponse la plus claire. Par quoi voulez-vous commencer ?",
+            "[1.5 Pro] I analyzed your prompt and there are two solid angles here: a quick fix and a long-term approach. Which one fits your goal?|[1.5 Pro] Analicé tu consulta y hay dos enfoques sólidos: una solución rápida y una a largo plazo. ¿Cuál encaja mejor?|[1.5 Pro] J'ai analysé votre demande : il y a une solution rapide et une approche à long terme. Laquelle préférez-vous ?",
+            "[1.5 Pro] Good question. Give me a bit more context and I'll narrow it right down — or upload an image and I'll scan it.|[1.5 Pro] Buena pregunta. Dame un poco más de contexto o sube una imagen para escanearla.|[1.5 Pro] Bonne question. Donnez-moi un peu plus de contexte ou envoyez une image à analyser."
+        ];
+
+        function getRandomResponse(isPro) {
+            var pool = isPro ? proResponses : responses;
+            var translations = pool[Math.floor(Math.random() * pool.length)].split('|');
+            if (selectedLanguage === 'es') return translations[1];
+            if (selectedLanguage === 'fr') return translations[2];
+            return translations[0];
+        }
+
+        function appendMessage(text, isUser, isPro) {
+            var div = document.createElement('div');
+            div.className = 'message ' + (isUser ? 'user-message' : ('bot-message' + (isPro ? ' pro-reply' : '')));
+            div.textContent = text;
+            var chat = document.getElementById('chat-container');
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        function checkProLimitBeforeSend() {
+            if (selectedModel === '1.5') {
+                if (!isProUnlocked()) { openProModal(); return false; }
+                if (getProMessagesRemaining() <= 0) { updateProUI(); return false; }
+            }
+            return true;
+        }
+
+        function handleSendClick() {
+            var val = document.getElementById('user-input').value.trim();
+            if (!val) return;
+            if (/^[0-9+\-*/.() ]+$/.test(val)) performMathOperation();
+            else sendMessage();
+        }
+
+        function sendMessage() {
+            var inputEl = document.getElementById('user-input');
+            var userInput = inputEl.value.trim();
+            if (!userInput || !checkProLimitBeforeSend()) return;
+
+            var isPro = selectedModel === '1.5';
+            if (isPro) incrementProMessagesUsedToday();
+
+            appendMessage(userInput, true, false);
+            appendMessage(getRandomResponse(isPro), false, isPro);
+            inputEl.value = '';
+        }
+
+        function triggerFileInput() {
+            if (!checkProLimitBeforeSend()) return;
+            document.getElementById('file-input').click();
+        }
+
+        function handleFileUpload(event) {
+            var file = event.target.files[0];
+            if (!file || !checkProLimitBeforeSend()) return;
+
+            if (!net) {
+                appendMessage(t('modelLoading'), false, true);
+                event.target.value = '';
+                return;
+            }
+
+            incrementProMessagesUsedToday();
+            var reader = new FileReader();
+            reader.onload = function (e) {
+                var img = document.createElement('img');
+                img.src = e.target.result;
+                img.onload = async function () {
+                    const result = await net.classify(img);
+                    appendMessage(t('prediction', result[0].className, result[0].probability.toFixed(2)), false, true);
+                };
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function performMathOperation() {
+            var inputEl = document.getElementById('user-input');
+            var userInput = inputEl.value.trim();
+            if (!userInput || !checkProLimitBeforeSend()) return;
+
+            var isPro = selectedModel === '1.5';
+            if (isPro) incrementProMessagesUsedToday();
+
+            appendMessage(userInput, true, false);
+            try {
+                var result = eval(userInput);
+                appendMessage(t('mathResult', result, isPro), false, isPro);
+            } catch (error) {
+                appendMessage(t('invalidMath'), false, isPro);
+            }
+            inputEl.value = '';
+        }
+
+        document.getElementById('user-input').addEventListener('keydown', function(event) {
+            if (event.key === 'Enter') handleSendClick();
+        });
+
+        applyTranslations();
+    </script>
+</body>
+</html>
