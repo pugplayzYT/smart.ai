@@ -635,13 +635,13 @@
                 upgradeBtn: 'Subscribe to Pro',
                 restoreLink: 'Already subscribed? Restore Pro',
                 restoreOr: 'or restore an existing subscription',
-                restoreTitle: 'Enter your Pugland username or Subscription ID',
-                restorePlaceholder: 'Username, sub_live_..., or scs_live_...',
+                restoreTitle: 'Enter your Subscription ID or Checkout ID',
+                restorePlaceholder: 'sub_live_... or scs_live_...',
                 restoreBtn: 'Restore',
-                restoring: 'Checking subscriptions...',
-                restoreEmpty: 'Enter your Pugland username, subscription ID, or checkout ID.',
+                restoring: 'Checking subscription...',
+                restoreEmpty: 'Enter your subscription ID (sub_live_...) or checkout ID (scs_live_...).',
                 restoreNotFoundId: 'No subscription found for that ID.',
-                restoreNotFoundUser: 'No Model 1.5 Pro subscription found for that Pugland username.',
+                restoreInvalidId: 'Enter a valid Subscription ID (sub_live_...) or Checkout ID (scs_live_...).',
                 restoreWrongPlan: 'That subscription is for a different plan, not Model 1.5 Pro.',
                 restoreInactive: (reasonText) => `Subscription is inactive: ${reasonText}`,
                 restoreSuccess: (subId) => `Pro restored! Active subscription: ${subId}`,
@@ -716,13 +716,13 @@
                 upgradeBtn: 'Suscribirse a Pro',
                 restoreLink: '¿Ya estás suscrito? Restaurar Pro',
                 restoreOr: 'o restaura una suscripción existente',
-                restoreTitle: 'Ingresa tu usuario de Pugland o ID de suscripción',
-                restorePlaceholder: 'Usuario, sub_live_... o scs_live_...',
+                restoreTitle: 'Ingresa tu ID de suscripción o ID de sesión',
+                restorePlaceholder: 'sub_live_... o scs_live_...',
                 restoreBtn: 'Restaurar',
-                restoring: 'Buscando suscripciones...',
-                restoreEmpty: 'Ingresa tu usuario de Pugland, ID de suscripción o ID de sesión.',
+                restoring: 'Verificando suscripción...',
+                restoreEmpty: 'Ingresa tu ID de suscripción (sub_live_...) o ID de sesión (scs_live_...).',
                 restoreNotFoundId: 'No se encontró ninguna suscripción para ese ID.',
-                restoreNotFoundUser: 'No se encontró ninguna suscripción de Model 1.5 Pro para ese usuario.',
+                restoreInvalidId: 'Ingresa un ID de suscripción (sub_live_...) o ID de sesión (scs_live_...) válido.',
                 restoreWrongPlan: 'Esa suscripción pertenece a otro plan, no a Model 1.5 Pro.',
                 restoreInactive: (reasonText) => `La suscripción no está activa: ${reasonText}`,
                 restoreSuccess: (subId) => `¡Pro restaurado! Suscripción activa: ${subId}`,
@@ -797,13 +797,13 @@
                 upgradeBtn: 'S\'abonner à Pro',
                 restoreLink: 'Déjà abonné ? Restaurer Pro',
                 restoreOr: 'ou restaurer un abonnement existant',
-                restoreTitle: 'Entrez votre pseudo Pugland ou ID d\'abonnement',
-                restorePlaceholder: 'Pseudo, sub_live_... ou scs_live_...',
+                restoreTitle: 'Entrez votre ID d\'abonnement ou ID de session',
+                restorePlaceholder: 'sub_live_... ou scs_live_...',
                 restoreBtn: 'Restaurer',
-                restoring: 'Recherche d\'abonnements...',
-                restoreEmpty: 'Entrez votre pseudo Pugland, ID d\'abonnement ou ID de session.',
+                restoring: 'Vérification de l\'abonnement...',
+                restoreEmpty: 'Entrez votre ID d\'abonnement (sub_live_...) ou ID de session (scs_live_...).',
                 restoreNotFoundId: 'Aucun abonnement trouvé pour cet ID.',
-                restoreNotFoundUser: 'Aucun abonnement Modèle 1.5 Pro trouvé pour ce pseudo Pugland.',
+                restoreInvalidId: 'Entrez un ID d\'abonnement (sub_live_...) ou ID de session (scs_live_...) valide.',
                 restoreWrongPlan: 'Cet abonnement correspond à un autre plan, pas à Model 1.5 Pro.',
                 restoreInactive: (reasonText) => `L'abonnement est inactif : ${reasonText}`,
                 restoreSuccess: (subId) => `Pro restauré ! Abonnement actif : ${subId}`,
@@ -1243,6 +1243,10 @@
                 setCheckoutStatus('error', t('restoreEmpty'));
                 return;
             }
+            if (!/^sub_live_/i.test(query) && !/^scs_live_/i.test(query)) {
+                setCheckoutStatus('error', t('restoreInvalidId'));
+                return;
+            }
 
             btn.disabled = true;
             btn.textContent = t('restoring');
@@ -1294,25 +1298,6 @@
                         return;
                     }
                     matchedSub = subObj;
-                } else {
-                    var url = '/pay-api/v1/subscriptions?payer_username=' + encodeURIComponent(query) +
-                        '&plan_key=' + encodeURIComponent(PRO_PLAN_KEY) + '&limit=10';
-                    var res2 = await puglandFetch(url);
-                    var data2 = await res2.json().catch(() => ({}));
-                    if (!res2.ok) throw new Error(data2.error || data2.message || ('HTTP ' + res2.status));
-                    var list = Array.isArray(data2.subscriptions) ? data2.subscriptions : [];
-                    var activeSub = list.find(function(s) {
-                        return isMatchingProSubscription(s) && s.has_access === true;
-                    });
-                    if (!activeSub) {
-                        if (list.length > 0) {
-                            setCheckoutStatus('error', t('restoreInactive', formatCancelReason(list[0].cancel_reason || list[0].status)));
-                        } else {
-                            setCheckoutStatus('error', t('restoreNotFoundUser'));
-                        }
-                        return;
-                    }
-                    matchedSub = activeSub;
                 }
 
                 saveVerifiedSubscription(matchedSub);
