@@ -152,6 +152,11 @@
             color: #f8c471;
         }
 
+        .pro-verify-status.revoked {
+            border-color: #e74c3c;
+            color: #f5b7b1;
+        }
+
         .pro-receipt-box {
             margin-top: 10px;
             padding: 10px;
@@ -165,6 +170,12 @@
             font-weight: bold;
             margin-bottom: 4px;
             color: #ecf0f1;
+        }
+
+        .pro-receipt-renew {
+            font-size: 11px;
+            color: #bdc3c7;
+            margin-bottom: 6px;
         }
 
         .pro-receipt-id {
@@ -455,7 +466,7 @@
         .checkout-status.success { display: block; background-color: #eafaf1; color: #1e8449; border: 1px solid #a9dfbf; }
 
         #iframe-wrapper { display: none; margin-top: 14px; text-align: center; }
-        #pugland-checkout { width: 100%; max-width: 460px; height: 560px; border: 0; border-radius: 12px; background: #fff; }
+        #pugland-checkout { width: 100%; max-width: 460px; height: 620px; max-height: 75vh; border: 0; border-radius: 12px; background: #fff; }
 
         .verify-btn {
             margin-top: 10px;
@@ -490,7 +501,7 @@
             <div class="pro-verify-status" id="pro-verify-status" style="display: none;">
                 <span id="pro-verify-text"></span>
                 <div style="margin-top: 6px;">
-                    <button class="mini-btn" id="pro-verify-retry-btn" onclick="reverifyStoredReceipt()" style="display: none;"></button>
+                    <button class="mini-btn" id="pro-verify-retry-btn" onclick="reverifyStoredSubscription(true)" style="display: none;"></button>
                 </div>
             </div>
 
@@ -503,11 +514,12 @@
 
             <div class="pro-receipt-box" id="pro-receipt-box">
                 <div id="pro-receipt-payer" class="pro-receipt-payer"></div>
+                <div id="pro-receipt-renew" class="pro-receipt-renew"></div>
                 <div id="pro-receipt-label" style="font-size: 11px; opacity: 0.8;"></div>
                 <div id="pro-receipt-id" class="pro-receipt-id"></div>
                 <div class="pro-receipt-actions">
-                    <button class="mini-btn" id="copy-receipt-btn" onclick="copyReceiptId()"></button>
-                    <button class="mini-btn danger" id="forget-receipt-btn" onclick="forgetStoredReceipt()"></button>
+                    <button class="mini-btn" id="copy-receipt-btn" onclick="copySubscriptionId()"></button>
+                    <button class="mini-btn danger" id="forget-receipt-btn" onclick="forgetStoredSubscription()"></button>
                 </div>
             </div>
         </div>
@@ -582,7 +594,7 @@
                 <div class="restore-title" id="ui-restore-title"></div>
                 <div class="restore-row">
                     <input type="text" id="restore-input" class="restore-input">
-                    <button class="restore-btn" id="restore-submit-btn" onclick="restoreProPurchase()"></button>
+                    <button class="restore-btn" id="restore-submit-btn" onclick="restoreProSubscription()"></button>
                 </div>
             </div>
         </div>
@@ -593,7 +605,7 @@
             <p id="checkout-totals" style="font-size: 13px; margin: 0 0 10px 0;"></p>
             <iframe id="pugland-checkout" src="" title="Pugland Pay Checkout"></iframe>
             <div>
-                <button class="verify-btn" id="ui-verify-btn" onclick="verifyPuglandSession(activeSessionId)"></button>
+                <button class="verify-btn" id="ui-verify-btn" onclick="verifyPuglandSubscription(activeSessionId)"></button>
             </div>
         </div>
     </div>
@@ -602,8 +614,11 @@
         const PUGLAND_API_BASE = 'https://iamrealpug.pythonanywhere.com';
         const PUGLAND_API_KEY = 'pg_live_HIA5eBu4Tr639X2KOZH-EV-6MOX6UUjTnqYPVQL6n18';
         const PRO_DAILY_LIMIT = 25;
-        const PRO_ITEM_NAME = 'Model 1.5 Pro Upgrade';
-        const RECEIPT_STORAGE_KEY = 'chatbot_pro_15_receipt_id';
+        const PRO_PLAN_KEY = 'pro_15_monthly';
+        const PRO_PLAN_NAME = 'Model 1.5 Pro';
+        const PRO_AMOUNT_RENT = '3.00';
+        const PRO_INTERVAL = 'monthly';
+        const SUBSCRIPTION_STORAGE_KEY = 'chatbot_pro_15_subscription_id';
 
         const i18n = {
             en: {
@@ -614,30 +629,37 @@
                 proModelLocked: '🔒 Model 1.5 (Pro)',
                 proModelUnlocked: 'Model 1.5 (Pro)',
                 badgeLocked: 'LOCKED',
-                badgeUnlocked: 'UNLOCKED',
-                proSubLocked: 'Unlock Model 1.5 with image scanning & 25 Pro messages/day. One-time 0.05 Rent payment.',
-                proSubUnlocked: 'You have full access to Model 1.5.',
-                upgradeBtn: 'Upgrade to Pro',
-                restoreLink: 'Already paid? Restore Pro',
-                restoreOr: 'or restore an existing purchase',
-                restoreTitle: 'Enter your Pugland username or Receipt / Session ID',
-                restorePlaceholder: 'Username, rcpt_live_..., or cs_live_...',
+                badgeUnlocked: 'ACTIVE',
+                proSubLocked: 'Unlock Model 1.5 with image scanning & 25 Pro messages/day. 3 Rent/month (+10% Rent tax).',
+                proSubUnlocked: 'Active monthly subscription to Model 1.5.',
+                upgradeBtn: 'Subscribe to Pro',
+                restoreLink: 'Already subscribed? Restore Pro',
+                restoreOr: 'or restore an existing subscription',
+                restoreTitle: 'Enter your Pugland username or Subscription ID',
+                restorePlaceholder: 'Username, sub_live_..., or scs_live_...',
                 restoreBtn: 'Restore',
-                restoring: 'Checking receipts...',
-                restoreEmpty: 'Enter your Pugland username, receipt ID, or checkout session ID.',
-                restoreNotFoundId: 'No completed receipt found for that ID.',
-                restoreNotFoundUser: 'No Model 1.5 Pro receipt found for that Pugland username.',
-                restoreWrongItem: 'That receipt is for a different item, not Model 1.5 Pro Upgrade.',
-                restoreSuccess: (receiptId) => `Pro restored! Verified receipt: ${receiptId}`,
-                restoreErr: (msg) => `Could not restore purchase: ${msg}`,
-                receiptLabel: 'Receipt ID:',
+                restoring: 'Checking subscriptions...',
+                restoreEmpty: 'Enter your Pugland username, subscription ID, or checkout ID.',
+                restoreNotFoundId: 'No subscription found for that ID.',
+                restoreNotFoundUser: 'No Model 1.5 Pro subscription found for that Pugland username.',
+                restoreWrongPlan: 'That subscription is for a different plan, not Model 1.5 Pro.',
+                restoreInactive: (reasonText) => `Subscription is inactive: ${reasonText}`,
+                restoreSuccess: (subId) => `Pro restored! Active subscription: ${subId}`,
+                restoreErr: (msg) => `Could not restore subscription: ${msg}`,
+                subIdLabel: 'Subscription ID:',
+                renewsOn: (dateStr) => dateStr ? `Renews: ${dateStr}` : 'Renews monthly',
                 paidBy: (user) => `Account: ${user}`,
-                copyReceipt: 'Copy ID',
+                copySubId: 'Copy ID',
                 copied: 'Copied!',
-                forgetReceipt: 'Forget',
-                verifyingSaved: 'Verifying saved receipt...',
-                verifyOffline: 'Could not reach Pugland to verify your saved receipt.',
+                forgetSub: 'Forget',
+                verifyingSaved: 'Verifying subscription...',
+                verifyOffline: 'Could not reach Pugland to verify your subscription.',
                 retryVerify: 'Retry Verification',
+                cancelReason_user_canceled: 'Canceled in Pugland Subscriptions',
+                cancelReason_payment_failed: 'Monthly renewal payment failed',
+                cancelReason_plan_edited: 'Plan was edited — please re-subscribe',
+                cancelReason_plan_deleted: 'Plan is no longer active',
+                cancelReason_default: 'Subscription is no longer active',
                 quotaLeft: (rem, max) => `1.5 Pro messages left today: ${rem} / ${max}`,
                 header10: 'Model 1.0 (Free)',
                 header15: 'Model 1.5 (Pro)',
@@ -655,26 +677,26 @@
                 langEn: 'English',
                 langEs: 'Spanish',
                 langFr: 'French',
-                proModalTitle: 'Upgrade to Pro (Model 1.5)',
+                proModalTitle: 'Subscribe to Pro (Model 1.5)',
                 freeTitle: 'Free',
                 freePrice: '0 Rent<span>Forever free</span>',
                 freeList: ['Model 1.0 (fast, basic replies)', 'Unlimited messages', 'Built-in math solver', 'No image uploads'],
                 proTitle: 'Pro (Model 1.5)',
-                proPrice: '0.05 Rent<span>One-time payment (+10% Rent tax)</span>',
-                proList: ['<strong>Unlock Model 1.5 (Pro)</strong>', '<strong>25 Pro messages per day</strong>', 'Unlimited Model 1.0 messages', 'File uploads & image scanning', 'Lifetime one-time unlock'],
-                payBtn: 'Pay 0.05 Rent with Pugland Pay',
-                creatingCheckout: 'Creating checkout session...',
+                proPrice: '3 Rent<span>/ month (+10% Rent tax · Cancel anytime)</span>',
+                proList: ['<strong>Unlock Model 1.5 (Pro)</strong>', '<strong>25 Pro messages per day</strong>', 'Unlimited Model 1.0 messages', 'File uploads & image scanning', 'Renews monthly · Cancel anytime in Pugland'],
+                payBtn: 'Subscribe — 3 Rent/month with Pugland Pay',
+                creatingCheckout: 'Creating subscription checkout...',
                 connectingPay: 'Connecting to Pugland Pay...',
-                totals: (sub, tax, tot) => `Subtotal: ${sub} Rent | Tax (10%): ${tax} Rent | Total: ${tot} Rent`,
-                completeCheckout: 'Complete your payment inside the Pugland Pay window below.',
+                totals: (sub, tax, tot) => `Subtotal: ${sub} Rent/mo | Tax (10%): ${tax} Rent | Total: ${tot} Rent/mo`,
+                completeCheckout: 'Complete your subscription inside the Pugland Pay window below.',
                 checkoutErr: (msg) => `Could not start checkout: ${msg}`,
-                noSession: 'No active checkout session to verify.',
-                verifying: 'Verifying payment with Pugland...',
-                verified: 'Payment verified! Model 1.5 (Pro) unlocked.',
-                verifiedWithReceipt: (receiptId) => `Payment verified! Receipt: ${receiptId}`,
-                pendingStatus: (st) => `Payment status is currently "${st}". Complete checkout in the iframe first.`,
+                noSession: 'No active subscription checkout to verify.',
+                verifying: 'Verifying subscription with Pugland...',
+                verified: 'Subscription active! Model 1.5 (Pro) unlocked.',
+                verifiedWithSub: (subId) => `Subscription active! ID: ${subId}`,
+                pendingStatus: (st) => `Checkout status is currently "${st}". Complete subscription in the iframe first.`,
                 verifyErr: (msg) => `Verification failed: ${msg}`,
-                verifyBtn: 'I Completed Payment — Verify Now',
+                verifyBtn: 'I Completed Subscription — Verify Now',
                 modelLoading: 'Image model is still loading, please try again in a second.',
                 prediction: (cls, prob) => `[1.5 Pro Vision] Prediction: ${cls} - Probability: ${prob}`,
                 mathResult: (res, isPro) => (isPro ? '[1.5 Pro Math] ' : '') + `Result: ${res}`,
@@ -688,30 +710,37 @@
                 proModelLocked: '🔒 Modelo 1.5 (Pro)',
                 proModelUnlocked: 'Modelo 1.5 (Pro)',
                 badgeLocked: 'BLOQUEADO',
-                badgeUnlocked: 'DESBLOQUEADO',
-                proSubLocked: 'Desbloquea el Modelo 1.5 con escaneo de imágenes y 25 mensajes Pro/día. Pago único de 0.05 Rent.',
-                proSubUnlocked: 'Tienes acceso completo al Modelo 1.5.',
-                upgradeBtn: 'Mejorar a Pro',
-                restoreLink: '¿Ya pagaste? Restaurar Pro',
-                restoreOr: 'o restaura una compra existente',
-                restoreTitle: 'Ingresa tu usuario de Pugland o ID de recibo / sesión',
-                restorePlaceholder: 'Usuario, rcpt_live_... o cs_live_...',
+                badgeUnlocked: 'ACTIVO',
+                proSubLocked: 'Desbloquea el Modelo 1.5 con escaneo de imágenes y 25 mensajes Pro/día. 3 Rent/mes (+10% impuesto Rent).',
+                proSubUnlocked: 'Suscripción mensual activa al Modelo 1.5.',
+                upgradeBtn: 'Suscribirse a Pro',
+                restoreLink: '¿Ya estás suscrito? Restaurar Pro',
+                restoreOr: 'o restaura una suscripción existente',
+                restoreTitle: 'Ingresa tu usuario de Pugland o ID de suscripción',
+                restorePlaceholder: 'Usuario, sub_live_... o scs_live_...',
                 restoreBtn: 'Restaurar',
-                restoring: 'Buscando recibos...',
-                restoreEmpty: 'Ingresa tu usuario de Pugland, ID de recibo o ID de sesión.',
-                restoreNotFoundId: 'No se encontró ningún recibo completado para ese ID.',
-                restoreNotFoundUser: 'No se encontró ningún recibo de Model 1.5 Pro para ese usuario.',
-                restoreWrongItem: 'Ese recibo corresponde a otro producto, no a Model 1.5 Pro Upgrade.',
-                restoreSuccess: (receiptId) => `¡Pro restaurado! Recibo verificado: ${receiptId}`,
-                restoreErr: (msg) => `No se pudo restaurar la compra: ${msg}`,
-                receiptLabel: 'ID de recibo:',
+                restoring: 'Buscando suscripciones...',
+                restoreEmpty: 'Ingresa tu usuario de Pugland, ID de suscripción o ID de sesión.',
+                restoreNotFoundId: 'No se encontró ninguna suscripción para ese ID.',
+                restoreNotFoundUser: 'No se encontró ninguna suscripción de Model 1.5 Pro para ese usuario.',
+                restoreWrongPlan: 'Esa suscripción pertenece a otro plan, no a Model 1.5 Pro.',
+                restoreInactive: (reasonText) => `La suscripción no está activa: ${reasonText}`,
+                restoreSuccess: (subId) => `¡Pro restaurado! Suscripción activa: ${subId}`,
+                restoreErr: (msg) => `No se pudo restaurar la suscripción: ${msg}`,
+                subIdLabel: 'ID de suscripción:',
+                renewsOn: (dateStr) => dateStr ? `Renueva: ${dateStr}` : 'Renovación mensual',
                 paidBy: (user) => `Cuenta: ${user}`,
-                copyReceipt: 'Copiar ID',
+                copySubId: 'Copiar ID',
                 copied: '¡Copiado!',
-                forgetReceipt: 'Olvidar',
-                verifyingSaved: 'Verificando recibo guardado...',
-                verifyOffline: 'No se pudo conectar con Pugland para verificar tu recibo.',
+                forgetSub: 'Olvidar',
+                verifyingSaved: 'Verificando suscripción...',
+                verifyOffline: 'No se pudo conectar con Pugland para verificar tu suscripción.',
                 retryVerify: 'Reintentar verificación',
+                cancelReason_user_canceled: 'Cancelada en Suscripciones de Pugland',
+                cancelReason_payment_failed: 'Falló el cobro de renovación mensual',
+                cancelReason_plan_edited: 'El plan fue editado — vuelve a suscribirte',
+                cancelReason_plan_deleted: 'El plan ya no está activo',
+                cancelReason_default: 'La suscripción ya no está activa',
                 quotaLeft: (rem, max) => `Mensajes 1.5 Pro restantes hoy: ${rem} / ${max}`,
                 header10: 'Modelo 1.0 (Gratis)',
                 header15: 'Modelo 1.5 (Pro)',
@@ -729,26 +758,26 @@
                 langEn: 'Inglés',
                 langEs: 'Español',
                 langFr: 'Francés',
-                proModalTitle: 'Mejorar a Pro (Modelo 1.5)',
+                proModalTitle: 'Suscribirse a Pro (Modelo 1.5)',
                 freeTitle: 'Gratis',
                 freePrice: '0 Rent<span>Gratis para siempre</span>',
                 freeList: ['Modelo 1.0 (rápido, respuestas básicas)', 'Mensajes ilimitados', 'Calculadora matemática integrada', 'Sin subida de imágenes'],
                 proTitle: 'Pro (Modelo 1.5)',
-                proPrice: '0.05 Rent<span>Pago único (+10% impuesto Rent)</span>',
-                proList: ['<strong>Desbloquea el Modelo 1.5 (Pro)</strong>', '<strong>25 mensajes Pro por día</strong>', 'Mensajes ilimitados del Modelo 1.0', 'Subida de archivos y escaneo de imágenes', 'Desbloqueo único de por vida'],
-                payBtn: 'Pagar 0.05 Rent con Pugland Pay',
-                creatingCheckout: 'Creando sesión de pago...',
+                proPrice: '3 Rent<span>/ mes (+10% impuesto Rent · Cancela cuando quieras)</span>',
+                proList: ['<strong>Desbloquea el Modelo 1.5 (Pro)</strong>', '<strong>25 mensajes Pro por día</strong>', 'Mensajes ilimitados del Modelo 1.0', 'Subida de archivos y escaneo de imágenes', 'Renovación mensual · Cancela cuando quieras en Pugland'],
+                payBtn: 'Suscribirse — 3 Rent/mes con Pugland Pay',
+                creatingCheckout: 'Creando sesión de suscripción...',
                 connectingPay: 'Conectando con Pugland Pay...',
-                totals: (sub, tax, tot) => `Subtotal: ${sub} Rent | Impuesto (10%): ${tax} Rent | Total: ${tot} Rent`,
-                completeCheckout: 'Completa tu pago dentro de la ventana de Pugland Pay abajo.',
-                checkoutErr: (msg) => `No se pudo iniciar el pago: ${msg}`,
-                noSession: 'No hay ninguna sesión de pago activa para verificar.',
-                verifying: 'Verificando pago con Pugland...',
-                verified: '¡Pago verificado! Modelo 1.5 (Pro) desbloqueado.',
-                verifiedWithReceipt: (receiptId) => `¡Pago verificado! Recibo: ${receiptId}`,
-                pendingStatus: (st) => `El estado del pago es "${st}". Completa el pago en la ventana primero.`,
+                totals: (sub, tax, tot) => `Subtotal: ${sub} Rent/mes | Impuesto (10%): ${tax} Rent | Total: ${tot} Rent/mes`,
+                completeCheckout: 'Completa tu suscripción dentro de la ventana de Pugland Pay abajo.',
+                checkoutErr: (msg) => `No se pudo iniciar la suscripción: ${msg}`,
+                noSession: 'No hay ninguna sesión de suscripción activa para verificar.',
+                verifying: 'Verificando suscripción con Pugland...',
+                verified: '¡Suscripción activa! Modelo 1.5 (Pro) desbloqueado.',
+                verifiedWithSub: (subId) => `¡Suscripción activa! ID: ${subId}`,
+                pendingStatus: (st) => `El estado del pago es "${st}". Completa la suscripción en la ventana primero.`,
                 verifyErr: (msg) => `Error al verificar: ${msg}`,
-                verifyBtn: 'Ya completé el pago — Verificar ahora',
+                verifyBtn: 'Ya completé la suscripción — Verificar ahora',
                 modelLoading: 'El modelo de imágenes aún se está cargando, inténtalo en un segundo.',
                 prediction: (cls, prob) => `[1.5 Pro Visión] Predicción: ${cls} - Probabilidad: ${prob}`,
                 mathResult: (res, isPro) => (isPro ? '[1.5 Pro Mate] ' : '') + `Resultado: ${res}`,
@@ -762,30 +791,37 @@
                 proModelLocked: '🔒 Modèle 1.5 (Pro)',
                 proModelUnlocked: 'Modèle 1.5 (Pro)',
                 badgeLocked: 'VERROUILLÉ',
-                badgeUnlocked: 'DÉVERROUILLÉ',
-                proSubLocked: 'Débloquez le Modèle 1.5 avec analyse d\'images et 25 messages Pro/jour. Paiement unique de 0.05 Rent.',
-                proSubUnlocked: 'Vous avez un accès complet au Modèle 1.5.',
-                upgradeBtn: 'Passer à Pro',
-                restoreLink: 'Déjà payé ? Restaurer Pro',
-                restoreOr: 'ou restaurer un achat existant',
-                restoreTitle: 'Entrez votre pseudo Pugland ou ID de reçu / session',
-                restorePlaceholder: 'Pseudo, rcpt_live_... ou cs_live_...',
+                badgeUnlocked: 'ACTIF',
+                proSubLocked: 'Débloquez le Modèle 1.5 avec analyse d\'images et 25 messages Pro/jour. 3 Rent/mois (+10% taxe Rent).',
+                proSubUnlocked: 'Abonnement mensuel actif au Modèle 1.5.',
+                upgradeBtn: 'S\'abonner à Pro',
+                restoreLink: 'Déjà abonné ? Restaurer Pro',
+                restoreOr: 'ou restaurer un abonnement existant',
+                restoreTitle: 'Entrez votre pseudo Pugland ou ID d\'abonnement',
+                restorePlaceholder: 'Pseudo, sub_live_... ou scs_live_...',
                 restoreBtn: 'Restaurer',
-                restoring: 'Recherche des reçus...',
-                restoreEmpty: 'Entrez votre pseudo Pugland, ID de reçu ou ID de session.',
-                restoreNotFoundId: 'Aucun reçu payé trouvé pour cet ID.',
-                restoreNotFoundUser: 'Aucun reçu Modèle 1.5 Pro trouvé pour ce pseudo Pugland.',
-                restoreWrongItem: 'Ce reçu correspond à un autre article, pas à Model 1.5 Pro Upgrade.',
-                restoreSuccess: (receiptId) => `Pro restauré ! Reçu vérifié : ${receiptId}`,
-                restoreErr: (msg) => `Impossible de restaurer l'achat : ${msg}`,
-                receiptLabel: 'ID du reçu :',
+                restoring: 'Recherche d\'abonnements...',
+                restoreEmpty: 'Entrez votre pseudo Pugland, ID d\'abonnement ou ID de session.',
+                restoreNotFoundId: 'Aucun abonnement trouvé pour cet ID.',
+                restoreNotFoundUser: 'Aucun abonnement Modèle 1.5 Pro trouvé pour ce pseudo Pugland.',
+                restoreWrongPlan: 'Cet abonnement correspond à un autre plan, pas à Model 1.5 Pro.',
+                restoreInactive: (reasonText) => `L'abonnement est inactif : ${reasonText}`,
+                restoreSuccess: (subId) => `Pro restauré ! Abonnement actif : ${subId}`,
+                restoreErr: (msg) => `Impossible de restaurer l'abonnement : ${msg}`,
+                subIdLabel: 'ID d\'abonnement :',
+                renewsOn: (dateStr) => dateStr ? `Renouvellement : ${dateStr}` : 'Renouvellement mensuel',
                 paidBy: (user) => `Compte : ${user}`,
-                copyReceipt: 'Copier ID',
+                copySubId: 'Copier ID',
                 copied: 'Copié !',
-                forgetReceipt: 'Oublier',
-                verifyingSaved: 'Vérification du reçu enregistré...',
-                verifyOffline: 'Impossible de joindre Pugland pour vérifier votre reçu.',
+                forgetSub: 'Oublier',
+                verifyingSaved: 'Vérification de l\'abonnement...',
+                verifyOffline: 'Impossible de joindre Pugland pour vérifier votre abonnement.',
                 retryVerify: 'Réessayer',
+                cancelReason_user_canceled: 'Annulé dans Abonnements Pugland',
+                cancelReason_payment_failed: 'Échec du renouvellement mensuel',
+                cancelReason_plan_edited: 'Le plan a été modifié — veuillez vous réabonner',
+                cancelReason_plan_deleted: 'Le plan n\'est plus actif',
+                cancelReason_default: 'L\'abonnement n\'est plus actif',
                 quotaLeft: (rem, max) => `Messages 1.5 Pro restants aujourd'hui : ${rem} / ${max}`,
                 header10: 'Modèle 1.0 (Gratuit)',
                 header15: 'Modèle 1.5 (Pro)',
@@ -803,26 +839,26 @@
                 langEn: 'Anglais',
                 langEs: 'Espagnol',
                 langFr: 'Français',
-                proModalTitle: 'Passer à Pro (Modèle 1.5)',
+                proModalTitle: 'S\'abonner à Pro (Modèle 1.5)',
                 freeTitle: 'Gratuit',
                 freePrice: '0 Rent<span>Gratuit à vie</span>',
                 freeList: ['Modèle 1.0 (rapide, réponses simples)', 'Messages illimités', 'Calculatrice intégrée', 'Pas d\'envoi d\'images'],
                 proTitle: 'Pro (Modèle 1.5)',
-                proPrice: '0.05 Rent<span>Paiement unique (+10% taxe Rent)</span>',
-                proList: ['<strong>Débloquez le Modèle 1.5 (Pro)</strong>', '<strong>25 messages Pro par jour</strong>', 'Messages illimités Modèle 1.0', 'Envoi de fichiers et analyse d\'images', 'Déblocage unique à vie'],
-                payBtn: 'Payer 0.05 Rent avec Pugland Pay',
-                creatingCheckout: 'Création de la session de paiement...',
+                proPrice: '3 Rent<span>/ mois (+10% taxe Rent · Annulable à tout moment)</span>',
+                proList: ['<strong>Débloquez le Modèle 1.5 (Pro)</strong>', '<strong>25 messages Pro par jour</strong>', 'Messages illimités Modèle 1.0', 'Envoi de fichiers et analyse d\'images', 'Renouvellement mensuel · Annulable à tout moment sur Pugland'],
+                payBtn: 'S\'abonner — 3 Rent/mois avec Pugland Pay',
+                creatingCheckout: 'Création de l\'abonnement...',
                 connectingPay: 'Connexion à Pugland Pay...',
-                totals: (sub, tax, tot) => `Sous-total : ${sub} Rent | Taxe (10%) : ${tax} Rent | Total : ${tot} Rent`,
-                completeCheckout: 'Effectuez votre paiement dans la fenêtre Pugland Pay ci-dessous.',
-                checkoutErr: (msg) => `Impossible de démarrer le paiement : ${msg}`,
-                noSession: 'Aucune session de paiement active à vérifier.',
-                verifying: 'Vérification du paiement avec Pugland...',
-                verified: 'Paiement vérifié ! Modèle 1.5 (Pro) débloqué.',
-                verifiedWithReceipt: (receiptId) => `Paiement vérifié ! Reçu : ${receiptId}`,
-                pendingStatus: (st) => `Le statut du paiement est "${st}". Terminez d'abord le paiement dans la fenêtre.`,
+                totals: (sub, tax, tot) => `Sous-total : ${sub} Rent/mois | Taxe (10%) : ${tax} Rent | Total : ${tot} Rent/mois`,
+                completeCheckout: 'Finalisez votre abonnement dans la fenêtre Pugland Pay ci-dessous.',
+                checkoutErr: (msg) => `Impossible de démarrer l'abonnement : ${msg}`,
+                noSession: 'Aucun abonnement en cours à vérifier.',
+                verifying: 'Vérification de l\'abonnement avec Pugland...',
+                verified: 'Abonnement actif ! Modèle 1.5 (Pro) débloqué.',
+                verifiedWithSub: (subId) => `Abonnement actif ! ID : ${subId}`,
+                pendingStatus: (st) => `Le statut est "${st}". Terminez d'abord l'abonnement dans la fenêtre.`,
                 verifyErr: (msg) => `Échec de la vérification : ${msg}`,
-                verifyBtn: 'J\'ai payé — Vérifier maintenant',
+                verifyBtn: 'J\'ai souscrit — Vérifier maintenant',
                 modelLoading: 'Le modèle d\'image est encore en chargement, réessayez dans une seconde.',
                 prediction: (cls, prob) => `[1.5 Pro Vision] Prédiction : ${cls} - Probabilité : ${prob}`,
                 mathResult: (res, isPro) => (isPro ? '[1.5 Pro Maths] ' : '') + `Résultat : ${res}`,
@@ -835,8 +871,10 @@
         var net = null;
         var isDarkMode = false;
         var activeSessionId = null;
-        var verifiedReceipt = null;
+        var verifiedSubscription = null;
         var startupVerifyState = 'idle';
+        var revokedReason = null;
+        var lastBackgroundVerifyMs = 0;
 
         function t(key, ...args) {
             var val = (i18n[selectedLanguage] && i18n[selectedLanguage][key]) || i18n.en[key];
@@ -864,37 +902,69 @@
         }
 
         function isProUnlocked() {
-            return Boolean(verifiedReceipt && verifiedReceipt.id && verifiedReceipt.status === 'completed');
+            return Boolean(
+                verifiedSubscription &&
+                verifiedSubscription.id &&
+                verifiedSubscription.has_access === true &&
+                verifiedSubscription.status === 'active'
+            );
         }
 
-        function isMatchingProReceipt(receipt) {
-            if (!receipt) return false;
-            var id = receipt.receipt_id || receipt.id;
-            if (!id || receipt.status !== 'completed') return false;
-            if (receipt.item_name && String(receipt.item_name).trim().toLowerCase() !== PRO_ITEM_NAME.toLowerCase()) {
+        function isMatchingProSubscription(sub) {
+            if (!sub) return false;
+            var id = sub.subscription_id || sub.id;
+            if (!id) return false;
+            if (sub.plan_key && String(sub.plan_key).trim().toLowerCase() !== PRO_PLAN_KEY.toLowerCase()) {
                 return false;
             }
             return true;
         }
 
-        function saveVerifiedReceipt(receipt) {
-            var id = receipt.receipt_id || receipt.id;
-            verifiedReceipt = Object.assign({}, receipt, {
+        function formatCancelReason(reason) {
+            if (!reason) return t('cancelReason_default');
+            var key = 'cancelReason_' + String(reason).trim().toLowerCase();
+            if (i18n[selectedLanguage] && i18n[selectedLanguage][key]) return t(key);
+            if (i18n.en[key]) return t(key);
+            return t('cancelReason_default');
+        }
+
+        function formatRenewDate(ms) {
+            if (!ms) return '';
+            try {
+                return new Date(Number(ms)).toLocaleDateString(undefined, {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                });
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function saveVerifiedSubscription(sub) {
+            var id = sub.subscription_id || sub.id;
+            verifiedSubscription = Object.assign({}, sub, {
                 id: id,
-                receipt_id: id,
-                status: 'completed'
+                subscription_id: id,
+                status: 'active',
+                has_access: true
             });
             startupVerifyState = 'idle';
-            localStorage.setItem(RECEIPT_STORAGE_KEY, id);
+            revokedReason = null;
+            lastBackgroundVerifyMs = Date.now();
+            localStorage.setItem(SUBSCRIPTION_STORAGE_KEY, id);
+            localStorage.removeItem('chatbot_pro_15_receipt_id');
             localStorage.removeItem('chatbot_pro_15_unlocked');
             updateProUI();
         }
 
-        function forgetStoredReceipt() {
-            verifiedReceipt = null;
-            startupVerifyState = 'idle';
-            localStorage.removeItem(RECEIPT_STORAGE_KEY);
+        function revokeLocalSubscription(reason) {
+            verifiedSubscription = null;
+            localStorage.removeItem(SUBSCRIPTION_STORAGE_KEY);
+            localStorage.removeItem('chatbot_pro_15_receipt_id');
             localStorage.removeItem('chatbot_pro_15_unlocked');
+            revokedReason = reason || null;
+            startupVerifyState = reason ? 'revoked' : 'idle';
             if (selectedModel === '1.5') {
                 selectedModel = '1.0';
                 document.getElementById('model-select').value = '1.0';
@@ -903,66 +973,57 @@
             updateProUI();
         }
 
-        async function reverifyStoredReceipt() {
+        function forgetStoredSubscription() {
+            revokeLocalSubscription(null);
+        }
+
+        async function reverifyStoredSubscription(showLoading) {
+            localStorage.removeItem('chatbot_pro_15_receipt_id');
             localStorage.removeItem('chatbot_pro_15_unlocked');
-            var savedId = (localStorage.getItem(RECEIPT_STORAGE_KEY) || '').trim();
+            var savedId = (localStorage.getItem(SUBSCRIPTION_STORAGE_KEY) || '').trim();
             if (!savedId) {
-                verifiedReceipt = null;
-                startupVerifyState = 'idle';
-                updateProUI();
+                if (verifiedSubscription) {
+                    revokeLocalSubscription(null);
+                } else {
+                    updateProUI();
+                }
                 return;
             }
 
-            startupVerifyState = 'verifying';
-            updateProUI();
+            if (showLoading) {
+                startupVerifyState = 'verifying';
+                revokedReason = null;
+                updateProUI();
+            }
 
             try {
-                var res = await puglandFetch('/pay-api/v1/receipts/' + encodeURIComponent(savedId));
+                var res = await puglandFetch('/pay-api/v1/subscriptions/' + encodeURIComponent(savedId));
                 if (res.ok) {
                     var data = await res.json().catch(() => ({}));
-                    if (isMatchingProReceipt(data)) {
-                        saveVerifiedReceipt(data);
+                    if (isMatchingProSubscription(data) && data.has_access === true) {
+                        saveVerifiedSubscription(data);
+                    } else if (isMatchingProSubscription(data)) {
+                        revokeLocalSubscription(data.cancel_reason || data.status || 'canceled');
                     } else {
-                        localStorage.removeItem(RECEIPT_STORAGE_KEY);
-                        verifiedReceipt = null;
-                        startupVerifyState = 'idle';
-                        updateProUI();
+                        revokeLocalSubscription(null);
                     }
                     return;
                 }
 
                 if (res.status === 404) {
-                    if (savedId.startsWith('cs_live_')) {
-                        var res2 = await puglandFetch('/pay-api/v1/checkout-sessions/' + encodeURIComponent(savedId));
-                        if (res2.ok) {
-                            var s = await res2.json().catch(() => ({}));
-                            if (s.status === 'completed' && (!s.item_name || String(s.item_name).trim().toLowerCase() === PRO_ITEM_NAME.toLowerCase())) {
-                                saveVerifiedReceipt({
-                                    id: s.receipt_id || s.id,
-                                    receipt_id: s.receipt_id || s.id,
-                                    session_id: s.id,
-                                    status: 'completed',
-                                    item_name: s.item_name || PRO_ITEM_NAME,
-                                    payer_username: s.payer_username || null
-                                });
-                                return;
-                            }
-                        }
-                    }
-                    localStorage.removeItem(RECEIPT_STORAGE_KEY);
-                    verifiedReceipt = null;
-                    startupVerifyState = 'idle';
-                    updateProUI();
+                    revokeLocalSubscription(null);
                     return;
                 }
 
-                verifiedReceipt = null;
-                startupVerifyState = 'offline';
-                updateProUI();
+                if (!verifiedSubscription) {
+                    startupVerifyState = 'offline';
+                    updateProUI();
+                }
             } catch (err) {
-                verifiedReceipt = null;
-                startupVerifyState = 'offline';
-                updateProUI();
+                if (!verifiedSubscription) {
+                    startupVerifyState = 'offline';
+                    updateProUI();
+                }
             }
         }
 
@@ -991,9 +1052,9 @@
             document.getElementById('upgrade-pro-btn').textContent = t('upgradeBtn');
             document.getElementById('open-restore-btn').textContent = t('restoreLink');
             document.getElementById('pro-verify-retry-btn').textContent = t('retryVerify');
-            document.getElementById('pro-receipt-label').textContent = t('receiptLabel');
-            document.getElementById('copy-receipt-btn').textContent = t('copyReceipt');
-            document.getElementById('forget-receipt-btn').textContent = t('forgetReceipt');
+            document.getElementById('pro-receipt-label').textContent = t('subIdLabel');
+            document.getElementById('copy-receipt-btn').textContent = t('copySubId');
+            document.getElementById('forget-receipt-btn').textContent = t('forgetSub');
             document.getElementById('ui-restore-or').textContent = t('restoreOr');
             document.getElementById('ui-restore-title').textContent = t('restoreTitle');
             document.getElementById('restore-input').placeholder = t('restorePlaceholder');
@@ -1039,6 +1100,7 @@
             var quotaBar = document.getElementById('pro-quota-bar');
             var receiptBox = document.getElementById('pro-receipt-box');
             var receiptPayer = document.getElementById('pro-receipt-payer');
+            var receiptRenew = document.getElementById('pro-receipt-renew');
             var receiptIdEl = document.getElementById('pro-receipt-id');
             var limitWarning = document.getElementById('pro-limit-warning');
             var sendBtn = document.getElementById('send-button');
@@ -1058,13 +1120,15 @@
                 quotaBox.style.display = 'block';
                 receiptBox.style.display = 'block';
 
-                if (verifiedReceipt.payer_username) {
-                    receiptPayer.textContent = t('paidBy', verifiedReceipt.payer_username);
+                if (verifiedSubscription.payer_username) {
+                    receiptPayer.textContent = t('paidBy', verifiedSubscription.payer_username);
                     receiptPayer.style.display = 'block';
                 } else {
                     receiptPayer.style.display = 'none';
                 }
-                receiptIdEl.textContent = verifiedReceipt.id;
+                var renewStr = formatRenewDate(verifiedSubscription.next_billing_ms || verifiedSubscription.current_period_end_ms);
+                receiptRenew.textContent = t('renewsOn', renewStr);
+                receiptIdEl.textContent = verifiedSubscription.id;
 
                 var remaining = getProMessagesRemaining();
                 quotaText.textContent = t('quotaLeft', remaining, PRO_DAILY_LIMIT);
@@ -1091,6 +1155,11 @@
                     verifyStatusBox.style.display = 'block';
                     verifyStatusText.textContent = t('verifyOffline');
                     verifyRetryBtn.style.display = 'inline-block';
+                } else if (startupVerifyState === 'revoked') {
+                    verifyStatusBox.className = 'pro-verify-status revoked';
+                    verifyStatusBox.style.display = 'block';
+                    verifyStatusText.textContent = formatCancelReason(revokedReason);
+                    verifyRetryBtn.style.display = 'none';
                 } else {
                     verifyStatusBox.style.display = 'none';
                 }
@@ -1120,13 +1189,13 @@
             }
         }
 
-        function copyReceiptId() {
-            if (!verifiedReceipt || !verifiedReceipt.id) return;
+        function copySubscriptionId() {
+            if (!verifiedSubscription || !verifiedSubscription.id) return;
             var btn = document.getElementById('copy-receipt-btn');
             if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(verifiedReceipt.id).then(function() {
+                navigator.clipboard.writeText(verifiedSubscription.id).then(function() {
                     btn.textContent = t('copied');
-                    setTimeout(function() { btn.textContent = t('copyReceipt'); }, 1500);
+                    setTimeout(function() { btn.textContent = t('copySubId'); }, 1500);
                 }).catch(function() {});
             }
         }
@@ -1166,7 +1235,7 @@
             el.style.display = type ? 'block' : 'none';
         }
 
-        async function restoreProPurchase() {
+        async function restoreProSubscription() {
             var inputEl = document.getElementById('restore-input');
             var btn = document.getElementById('restore-submit-btn');
             var query = inputEl.value.trim();
@@ -1180,40 +1249,77 @@
             setCheckoutStatus('info', t('restoring'));
 
             try {
-                var matchedReceipt = null;
+                var matchedSub = null;
 
-                if (/^(rcpt_live_|cs_live_)/i.test(query)) {
-                    var res = await puglandFetch('/pay-api/v1/receipts/' + encodeURIComponent(query));
+                if (/^sub_live_/i.test(query)) {
+                    var res = await puglandFetch('/pay-api/v1/subscriptions/' + encodeURIComponent(query));
                     var data = await res.json().catch(() => ({}));
                     if (res.status === 404) {
                         setCheckoutStatus('error', t('restoreNotFoundId'));
                         return;
                     }
                     if (!res.ok) throw new Error(data.error || data.message || ('HTTP ' + res.status));
-                    if (!isMatchingProReceipt(data)) {
-                        setCheckoutStatus('error', t('restoreWrongItem'));
+                    if (!isMatchingProSubscription(data)) {
+                        setCheckoutStatus('error', t('restoreWrongPlan'));
                         return;
                     }
-                    matchedReceipt = data;
+                    if (data.has_access !== true) {
+                        setCheckoutStatus('error', t('restoreInactive', formatCancelReason(data.cancel_reason || data.status)));
+                        return;
+                    }
+                    matchedSub = data;
+                } else if (/^scs_live_/i.test(query)) {
+                    var resC = await puglandFetch('/pay-api/v1/subscription-checkouts/' + encodeURIComponent(query));
+                    var dataC = await resC.json().catch(() => ({}));
+                    if (resC.status === 404) {
+                        setCheckoutStatus('error', t('restoreNotFoundId'));
+                        return;
+                    }
+                    if (!resC.ok) throw new Error(dataC.error || dataC.message || ('HTTP ' + resC.status));
+                    if (dataC.status !== 'completed') {
+                        setCheckoutStatus('info', t('pendingStatus', dataC.status || 'open'));
+                        return;
+                    }
+                    var subObj = dataC.subscription || null;
+                    if (!subObj && dataC.subscription_id) {
+                        var resS = await puglandFetch('/pay-api/v1/subscriptions/' + encodeURIComponent(dataC.subscription_id));
+                        if (resS.ok) subObj = await resS.json().catch(() => null);
+                    }
+                    if (!subObj || !isMatchingProSubscription(subObj)) {
+                        setCheckoutStatus('error', t('restoreWrongPlan'));
+                        return;
+                    }
+                    if (subObj.has_access !== true) {
+                        setCheckoutStatus('error', t('restoreInactive', formatCancelReason(subObj.cancel_reason || subObj.status)));
+                        return;
+                    }
+                    matchedSub = subObj;
                 } else {
-                    var url = '/pay-api/v1/receipts?payer_username=' + encodeURIComponent(query) +
-                        '&item_name=' + encodeURIComponent(PRO_ITEM_NAME) + '&limit=1';
+                    var url = '/pay-api/v1/subscriptions?payer_username=' + encodeURIComponent(query) +
+                        '&plan_key=' + encodeURIComponent(PRO_PLAN_KEY) + '&limit=10';
                     var res2 = await puglandFetch(url);
                     var data2 = await res2.json().catch(() => ({}));
                     if (!res2.ok) throw new Error(data2.error || data2.message || ('HTTP ' + res2.status));
-                    var list = Array.isArray(data2.receipts) ? data2.receipts : [];
-                    if (!list.length || !isMatchingProReceipt(list[0])) {
-                        setCheckoutStatus('error', t('restoreNotFoundUser'));
+                    var list = Array.isArray(data2.subscriptions) ? data2.subscriptions : [];
+                    var activeSub = list.find(function(s) {
+                        return isMatchingProSubscription(s) && s.has_access === true;
+                    });
+                    if (!activeSub) {
+                        if (list.length > 0) {
+                            setCheckoutStatus('error', t('restoreInactive', formatCancelReason(list[0].cancel_reason || list[0].status)));
+                        } else {
+                            setCheckoutStatus('error', t('restoreNotFoundUser'));
+                        }
                         return;
                     }
-                    matchedReceipt = list[0];
+                    matchedSub = activeSub;
                 }
 
-                saveVerifiedReceipt(matchedReceipt);
+                saveVerifiedSubscription(matchedSub);
                 document.getElementById('model-select').value = '1.5';
                 selectModel();
                 inputEl.value = '';
-                setCheckoutStatus('success', t('restoreSuccess', verifiedReceipt.id));
+                setCheckoutStatus('success', t('restoreSuccess', verifiedSubscription.id));
                 setTimeout(closeProModal, 1400);
             } catch (err) {
                 setCheckoutStatus('error', t('restoreErr', err.message));
@@ -1230,14 +1336,16 @@
             setCheckoutStatus('info', t('connectingPay'));
 
             try {
-                var res = await puglandFetch('/pay-api/v1/checkout-sessions', {
+                var res = await puglandFetch('/pay-api/v1/subscription-checkouts', {
                     method: 'POST',
                     body: JSON.stringify({
-                        item_name: PRO_ITEM_NAME,
-                        description: 'One-time unlock for Model 1.5 Pro (25 messages/day + image uploads)',
-                        amount_rent: '0.05',
+                        plan_key: PRO_PLAN_KEY,
+                        name: PRO_PLAN_NAME,
+                        description: 'Model 1.5 Pro access (25 Pro messages/day + image uploads + unlimited Model 1.0)',
+                        amount_rent: PRO_AMOUNT_RENT,
+                        interval: PRO_INTERVAL,
                         return_origin: /^https?:\/\//i.test(location.origin) ? location.origin : '',
-                        metadata: { order_id: 'pro15_' + Date.now(), plan: 'pro_1_5' }
+                        metadata: { plan: 'pro_1_5_monthly' }
                     })
                 });
 
@@ -1248,9 +1356,9 @@
                 document.getElementById('plans-view').style.display = 'none';
                 document.getElementById('checkout-totals').textContent = t(
                     'totals',
-                    data.subtotal_rent || '0.05',
-                    data.tax_rent || '0.005',
-                    data.total_rent || '0.055'
+                    data.subtotal_rent || '3.00',
+                    data.tax_rent || '0.30',
+                    data.total_rent || '3.30'
                 );
                 document.getElementById('pugland-checkout').src = data.checkout_url;
                 document.getElementById('iframe-wrapper').style.display = 'block';
@@ -1263,21 +1371,21 @@
             }
         }
 
-        async function verifyPuglandSession(sessionId, receiptId) {
-            if (!sessionId && !receiptId) {
+        async function verifyPuglandSubscription(sessionId, subscriptionId) {
+            if (!sessionId && !subscriptionId) {
                 setCheckoutStatus('error', t('noSession'));
                 return;
             }
             setCheckoutStatus('info', t('verifying'));
 
             try {
-                if (receiptId) {
-                    var directRes = await puglandFetch('/pay-api/v1/receipts/' + encodeURIComponent(receiptId));
+                if (subscriptionId) {
+                    var directRes = await puglandFetch('/pay-api/v1/subscriptions/' + encodeURIComponent(subscriptionId));
                     if (directRes.ok) {
                         var directData = await directRes.json().catch(() => ({}));
-                        if (isMatchingProReceipt(directData)) {
-                            saveVerifiedReceipt(directData);
-                            setCheckoutStatus('success', t('verifiedWithReceipt', verifiedReceipt.id));
+                        if (isMatchingProSubscription(directData) && directData.has_access === true) {
+                            saveVerifiedSubscription(directData);
+                            setCheckoutStatus('success', t('verifiedWithSub', verifiedSubscription.id));
                             document.getElementById('model-select').value = '1.5';
                             selectModel();
                             setTimeout(closeProModal, 1600);
@@ -1286,37 +1394,29 @@
                     }
                 }
 
-                var res = await puglandFetch('/pay-api/v1/checkout-sessions/' + encodeURIComponent(sessionId));
-                var session = await res.json().catch(() => ({}));
-                if (!res.ok) throw new Error(session.error || session.message || ('HTTP ' + res.status));
+                var res = await puglandFetch('/pay-api/v1/subscription-checkouts/' + encodeURIComponent(sessionId));
+                var checkout = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(checkout.error || checkout.message || ('HTTP ' + res.status));
 
-                if (session.status === 'completed') {
-                    var receiptObj = null;
-                    var lookupId = session.receipt_id || session.id;
-                    if (lookupId) {
-                        var rRes = await puglandFetch('/pay-api/v1/receipts/' + encodeURIComponent(lookupId));
-                        if (rRes.ok) {
-                            var rData = await rRes.json().catch(() => ({}));
-                            if (isMatchingProReceipt(rData)) receiptObj = rData;
-                        }
+                if (checkout.status === 'completed') {
+                    var sub = checkout.subscription || null;
+                    if (!sub && checkout.subscription_id) {
+                        var sRes = await puglandFetch('/pay-api/v1/subscriptions/' + encodeURIComponent(checkout.subscription_id));
+                        if (sRes.ok) sub = await sRes.json().catch(() => null);
                     }
-                    if (!receiptObj) {
-                        receiptObj = {
-                            id: session.receipt_id || session.id,
-                            receipt_id: session.receipt_id || session.id,
-                            session_id: session.id,
-                            status: 'completed',
-                            item_name: session.item_name || PRO_ITEM_NAME,
-                            payer_username: session.payer_username || null
-                        };
+                    if (sub && sub.has_access === true) {
+                        saveVerifiedSubscription(sub);
+                        setCheckoutStatus('success', t('verifiedWithSub', verifiedSubscription.id));
+                        document.getElementById('model-select').value = '1.5';
+                        selectModel();
+                        setTimeout(closeProModal, 1600);
+                    } else if (sub) {
+                        setCheckoutStatus('error', t('restoreInactive', formatCancelReason(sub.cancel_reason || sub.status)));
+                    } else {
+                        setCheckoutStatus('error', t('restoreNotFoundId'));
                     }
-                    saveVerifiedReceipt(receiptObj);
-                    setCheckoutStatus('success', t('verifiedWithReceipt', verifiedReceipt.id));
-                    document.getElementById('model-select').value = '1.5';
-                    selectModel();
-                    setTimeout(closeProModal, 1600);
                 } else {
-                    setCheckoutStatus('info', t('pendingStatus', session.status || 'pending'));
+                    setCheckoutStatus('info', t('pendingStatus', checkout.status || 'pending'));
                 }
             } catch (err) {
                 setCheckoutStatus('error', t('verifyErr', err.message));
@@ -1325,8 +1425,11 @@
 
         window.addEventListener('message', async function(event) {
             if (event.origin !== PUGLAND_API_BASE) return;
-            if (event.data && event.data.type === 'pugland.pay.completed') {
-                await verifyPuglandSession(event.data.session_id || activeSessionId, event.data.receipt_id || null);
+            if (event.data && event.data.type === 'pugland.pay.subscribed') {
+                await verifyPuglandSubscription(
+                    event.data.session_id || activeSessionId,
+                    event.data.subscription_id || null
+                );
             }
         });
 
@@ -1465,16 +1568,30 @@
         });
 
         document.getElementById('restore-input').addEventListener('keydown', function(event) {
-            if (event.key === 'Enter') restoreProPurchase();
+            if (event.key === 'Enter') restoreProSubscription();
         });
 
-        setInterval(updateProUI, 60000);
+        setInterval(function() {
+            updateProUI();
+            if (isProUnlocked() && (
+                Date.now() - lastBackgroundVerifyMs > 300000 ||
+                (verifiedSubscription.next_billing_ms && Date.now() >= verifiedSubscription.next_billing_ms)
+            )) {
+                reverifyStoredSubscription(false);
+            }
+        }, 60000);
+
         document.addEventListener('visibilitychange', function() {
-            if (!document.hidden) updateProUI();
+            if (!document.hidden) {
+                updateProUI();
+                if (localStorage.getItem(SUBSCRIPTION_STORAGE_KEY) && Date.now() - lastBackgroundVerifyMs > 15000) {
+                    reverifyStoredSubscription(false);
+                }
+            }
         });
 
         applyTranslations();
-        reverifyStoredReceipt();
+        reverifyStoredSubscription(true);
     </script>
 </body>
 </html>
