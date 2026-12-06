@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Chatbot</title>
+    <link rel="icon" href="data:,">
     <style>
         * { box-sizing: border-box; }
 
@@ -27,6 +28,10 @@
         .dark-mode #user-input { background-color: #34495e; color: #ecf0f1; border-color: #4a6580; }
         .dark-mode .plan-card { background-color: #34495e; border-color: #4a6580; }
         .dark-mode .plan-card.pro-card { background-color: #263849; border-color: #f39c12; }
+        .dark-mode .restore-divider { color: #bdc3c7; }
+        .dark-mode .restore-divider::before,
+        .dark-mode .restore-divider::after { background-color: #4a6580; }
+        .dark-mode .restore-input { background-color: #34495e; color: #ecf0f1; border-color: #4a6580; }
 
         .sidebar {
             width: 240px;
@@ -115,6 +120,85 @@
 
         .upgrade-big-btn:hover { background-color: #e67e22; }
         .upgrade-big-btn:active { transform: scale(0.98); }
+
+        .restore-link-btn {
+            width: 100%;
+            margin-top: 8px;
+            padding: 8px 10px;
+            border: 1px solid #4a6580;
+            border-radius: 6px;
+            background-color: transparent;
+            color: #d5dbdb;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .restore-link-btn:hover { background-color: #2c3e50; color: #fff; }
+
+        .pro-verify-status {
+            margin-top: 10px;
+            padding: 8px 10px;
+            border-radius: 6px;
+            background-color: #1e2b37;
+            border: 1px solid #3d566e;
+            font-size: 12px;
+            color: #d5dbdb;
+            line-height: 1.4;
+        }
+
+        .pro-verify-status.offline {
+            border-color: #e67e22;
+            color: #f8c471;
+        }
+
+        .pro-receipt-box {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #1e2b37;
+            border-radius: 6px;
+            font-size: 12px;
+            display: none;
+        }
+
+        .pro-receipt-payer {
+            font-weight: bold;
+            margin-bottom: 4px;
+            color: #ecf0f1;
+        }
+
+        .pro-receipt-id {
+            font-family: monospace;
+            font-size: 11px;
+            background-color: #16202a;
+            padding: 5px 6px;
+            border-radius: 4px;
+            margin-top: 3px;
+            word-break: break-all;
+            user-select: all;
+            color: #a9dfbf;
+        }
+
+        .pro-receipt-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .mini-btn {
+            flex: 1;
+            padding: 5px 8px;
+            border: 1px solid #4a6580;
+            border-radius: 4px;
+            background-color: #2c3e50;
+            color: #ecf0f1;
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .mini-btn:hover { background-color: #3d566e; }
+        .mini-btn.danger { border-color: #922b21; color: #f5b7b1; }
+        .mini-btn.danger:hover { background-color: #78281f; color: #fff; }
 
         .pro-quota-box {
             margin-top: 10px;
@@ -207,7 +291,7 @@
         }
 
         #send-button:hover, #file-button:hover, #settings-button:hover { background-color: #30647a; }
-        #send-button:disabled { background-color: #95a5a6; cursor: not-allowed; }
+        #send-button:disabled, #file-button:disabled { background-color: #95a5a6; cursor: not-allowed; }
         #file-input { display: none; }
 
         .warning {
@@ -305,6 +389,59 @@
 
         .checkout-section { margin-top: 14px; text-align: center; }
 
+        .restore-section { margin-top: 16px; }
+
+        .restore-divider {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            color: #7f8c8d;
+            margin-bottom: 12px;
+        }
+
+        .restore-divider::before,
+        .restore-divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background-color: #ddd;
+        }
+
+        .restore-title {
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .restore-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .restore-input {
+            flex: 1;
+            padding: 9px 10px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            font-size: 13px;
+        }
+
+        .restore-btn {
+            padding: 9px 14px;
+            border: none;
+            border-radius: 6px;
+            background-color: #3f88c5;
+            color: #fff;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .restore-btn:hover:not(:disabled) { background-color: #30647a; }
+        .restore-btn:disabled { background-color: #95a5a6; cursor: not-allowed; }
+
         .checkout-status {
             font-size: 13px;
             margin: 10px 0;
@@ -348,11 +485,29 @@
             <div class="pro-model-label" id="pro-model-label"></div>
             <p class="pro-subtext" id="pro-subtext"></p>
             <button class="upgrade-big-btn" id="upgrade-pro-btn" onclick="openProModal()"></button>
+            <button class="restore-link-btn" id="open-restore-btn" onclick="openProModal(true)"></button>
+
+            <div class="pro-verify-status" id="pro-verify-status" style="display: none;">
+                <span id="pro-verify-text"></span>
+                <div style="margin-top: 6px;">
+                    <button class="mini-btn" id="pro-verify-retry-btn" onclick="reverifyStoredReceipt()" style="display: none;"></button>
+                </div>
+            </div>
 
             <div class="pro-quota-box" id="pro-quota-box">
                 <div id="pro-quota-text"></div>
                 <div class="pro-quota-bar-bg">
                     <div class="pro-quota-bar-fill" id="pro-quota-bar"></div>
+                </div>
+            </div>
+
+            <div class="pro-receipt-box" id="pro-receipt-box">
+                <div id="pro-receipt-payer" class="pro-receipt-payer"></div>
+                <div id="pro-receipt-label" style="font-size: 11px; opacity: 0.8;"></div>
+                <div id="pro-receipt-id" class="pro-receipt-id"></div>
+                <div class="pro-receipt-actions">
+                    <button class="mini-btn" id="copy-receipt-btn" onclick="copyReceiptId()"></button>
+                    <button class="mini-btn danger" id="forget-receipt-btn" onclick="forgetStoredReceipt()"></button>
                 </div>
             </div>
         </div>
@@ -421,6 +576,15 @@
             <div class="checkout-section">
                 <button class="upgrade-big-btn" id="start-checkout-btn" onclick="startPuglandCheckout()"></button>
             </div>
+
+            <div class="restore-section" id="restore-section">
+                <div class="restore-divider"><span id="ui-restore-or"></span></div>
+                <div class="restore-title" id="ui-restore-title"></div>
+                <div class="restore-row">
+                    <input type="text" id="restore-input" class="restore-input">
+                    <button class="restore-btn" id="restore-submit-btn" onclick="restoreProPurchase()"></button>
+                </div>
+            </div>
         </div>
 
         <div class="checkout-status" id="checkout-status"></div>
@@ -438,6 +602,8 @@
         const PUGLAND_API_BASE = 'https://iamrealpug.pythonanywhere.com';
         const PUGLAND_API_KEY = 'pg_live_HIA5eBu4Tr639X2KOZH-EV-6MOX6UUjTnqYPVQL6n18';
         const PRO_DAILY_LIMIT = 25;
+        const PRO_ITEM_NAME = 'Model 1.5 Pro Upgrade';
+        const RECEIPT_STORAGE_KEY = 'chatbot_pro_15_receipt_id';
 
         const i18n = {
             en: {
@@ -452,6 +618,26 @@
                 proSubLocked: 'Unlock Model 1.5 with image scanning & 25 Pro messages/day. One-time 0.05 Rent payment.',
                 proSubUnlocked: 'You have full access to Model 1.5.',
                 upgradeBtn: 'Upgrade to Pro',
+                restoreLink: 'Already paid? Restore Pro',
+                restoreOr: 'or restore an existing purchase',
+                restoreTitle: 'Enter your Pugland username or Receipt / Session ID',
+                restorePlaceholder: 'Username, rcpt_live_..., or cs_live_...',
+                restoreBtn: 'Restore',
+                restoring: 'Checking receipts...',
+                restoreEmpty: 'Enter your Pugland username, receipt ID, or checkout session ID.',
+                restoreNotFoundId: 'No completed receipt found for that ID.',
+                restoreNotFoundUser: 'No Model 1.5 Pro receipt found for that Pugland username.',
+                restoreWrongItem: 'That receipt is for a different item, not Model 1.5 Pro Upgrade.',
+                restoreSuccess: (receiptId) => `Pro restored! Verified receipt: ${receiptId}`,
+                restoreErr: (msg) => `Could not restore purchase: ${msg}`,
+                receiptLabel: 'Receipt ID:',
+                paidBy: (user) => `Account: ${user}`,
+                copyReceipt: 'Copy ID',
+                copied: 'Copied!',
+                forgetReceipt: 'Forget',
+                verifyingSaved: 'Verifying saved receipt...',
+                verifyOffline: 'Could not reach Pugland to verify your saved receipt.',
+                retryVerify: 'Retry Verification',
                 quotaLeft: (rem, max) => `1.5 Pro messages left today: ${rem} / ${max}`,
                 header10: 'Model 1.0 (Free)',
                 header15: 'Model 1.5 (Pro)',
@@ -475,7 +661,7 @@
                 freeList: ['Model 1.0 (fast, basic replies)', 'Unlimited messages', 'Built-in math solver', 'No image uploads'],
                 proTitle: 'Pro (Model 1.5)',
                 proPrice: '0.05 Rent<span>One-time payment (+10% Rent tax)</span>',
-                proList: ['<strong>Unlock Model 1.5 (Pro)</strong>', '<strong>25 Pro messages per day</strong>', 'File uploads & image scanning', 'Lifetime one-time unlock'],
+                proList: ['<strong>Unlock Model 1.5 (Pro)</strong>', '<strong>25 Pro messages per day</strong>', 'Unlimited Model 1.0 messages', 'File uploads & image scanning', 'Lifetime one-time unlock'],
                 payBtn: 'Pay 0.05 Rent with Pugland Pay',
                 creatingCheckout: 'Creating checkout session...',
                 connectingPay: 'Connecting to Pugland Pay...',
@@ -485,6 +671,7 @@
                 noSession: 'No active checkout session to verify.',
                 verifying: 'Verifying payment with Pugland...',
                 verified: 'Payment verified! Model 1.5 (Pro) unlocked.',
+                verifiedWithReceipt: (receiptId) => `Payment verified! Receipt: ${receiptId}`,
                 pendingStatus: (st) => `Payment status is currently "${st}". Complete checkout in the iframe first.`,
                 verifyErr: (msg) => `Verification failed: ${msg}`,
                 verifyBtn: 'I Completed Payment — Verify Now',
@@ -505,6 +692,26 @@
                 proSubLocked: 'Desbloquea el Modelo 1.5 con escaneo de imágenes y 25 mensajes Pro/día. Pago único de 0.05 Rent.',
                 proSubUnlocked: 'Tienes acceso completo al Modelo 1.5.',
                 upgradeBtn: 'Mejorar a Pro',
+                restoreLink: '¿Ya pagaste? Restaurar Pro',
+                restoreOr: 'o restaura una compra existente',
+                restoreTitle: 'Ingresa tu usuario de Pugland o ID de recibo / sesión',
+                restorePlaceholder: 'Usuario, rcpt_live_... o cs_live_...',
+                restoreBtn: 'Restaurar',
+                restoring: 'Buscando recibos...',
+                restoreEmpty: 'Ingresa tu usuario de Pugland, ID de recibo o ID de sesión.',
+                restoreNotFoundId: 'No se encontró ningún recibo completado para ese ID.',
+                restoreNotFoundUser: 'No se encontró ningún recibo de Model 1.5 Pro para ese usuario.',
+                restoreWrongItem: 'Ese recibo corresponde a otro producto, no a Model 1.5 Pro Upgrade.',
+                restoreSuccess: (receiptId) => `¡Pro restaurado! Recibo verificado: ${receiptId}`,
+                restoreErr: (msg) => `No se pudo restaurar la compra: ${msg}`,
+                receiptLabel: 'ID de recibo:',
+                paidBy: (user) => `Cuenta: ${user}`,
+                copyReceipt: 'Copiar ID',
+                copied: '¡Copiado!',
+                forgetReceipt: 'Olvidar',
+                verifyingSaved: 'Verificando recibo guardado...',
+                verifyOffline: 'No se pudo conectar con Pugland para verificar tu recibo.',
+                retryVerify: 'Reintentar verificación',
                 quotaLeft: (rem, max) => `Mensajes 1.5 Pro restantes hoy: ${rem} / ${max}`,
                 header10: 'Modelo 1.0 (Gratis)',
                 header15: 'Modelo 1.5 (Pro)',
@@ -528,7 +735,7 @@
                 freeList: ['Modelo 1.0 (rápido, respuestas básicas)', 'Mensajes ilimitados', 'Calculadora matemática integrada', 'Sin subida de imágenes'],
                 proTitle: 'Pro (Modelo 1.5)',
                 proPrice: '0.05 Rent<span>Pago único (+10% impuesto Rent)</span>',
-                proList: ['<strong>Desbloquea el Modelo 1.5 (Pro)</strong>', '<strong>25 mensajes Pro por día</strong>', 'Subida de archivos y escaneo de imágenes', 'Desbloqueo único de por vida'],
+                proList: ['<strong>Desbloquea el Modelo 1.5 (Pro)</strong>', '<strong>25 mensajes Pro por día</strong>', 'Mensajes ilimitados del Modelo 1.0', 'Subida de archivos y escaneo de imágenes', 'Desbloqueo único de por vida'],
                 payBtn: 'Pagar 0.05 Rent con Pugland Pay',
                 creatingCheckout: 'Creando sesión de pago...',
                 connectingPay: 'Conectando con Pugland Pay...',
@@ -538,6 +745,7 @@
                 noSession: 'No hay ninguna sesión de pago activa para verificar.',
                 verifying: 'Verificando pago con Pugland...',
                 verified: '¡Pago verificado! Modelo 1.5 (Pro) desbloqueado.',
+                verifiedWithReceipt: (receiptId) => `¡Pago verificado! Recibo: ${receiptId}`,
                 pendingStatus: (st) => `El estado del pago es "${st}". Completa el pago en la ventana primero.`,
                 verifyErr: (msg) => `Error al verificar: ${msg}`,
                 verifyBtn: 'Ya completé el pago — Verificar ahora',
@@ -558,6 +766,26 @@
                 proSubLocked: 'Débloquez le Modèle 1.5 avec analyse d\'images et 25 messages Pro/jour. Paiement unique de 0.05 Rent.',
                 proSubUnlocked: 'Vous avez un accès complet au Modèle 1.5.',
                 upgradeBtn: 'Passer à Pro',
+                restoreLink: 'Déjà payé ? Restaurer Pro',
+                restoreOr: 'ou restaurer un achat existant',
+                restoreTitle: 'Entrez votre pseudo Pugland ou ID de reçu / session',
+                restorePlaceholder: 'Pseudo, rcpt_live_... ou cs_live_...',
+                restoreBtn: 'Restaurer',
+                restoring: 'Recherche des reçus...',
+                restoreEmpty: 'Entrez votre pseudo Pugland, ID de reçu ou ID de session.',
+                restoreNotFoundId: 'Aucun reçu payé trouvé pour cet ID.',
+                restoreNotFoundUser: 'Aucun reçu Modèle 1.5 Pro trouvé pour ce pseudo Pugland.',
+                restoreWrongItem: 'Ce reçu correspond à un autre article, pas à Model 1.5 Pro Upgrade.',
+                restoreSuccess: (receiptId) => `Pro restauré ! Reçu vérifié : ${receiptId}`,
+                restoreErr: (msg) => `Impossible de restaurer l'achat : ${msg}`,
+                receiptLabel: 'ID du reçu :',
+                paidBy: (user) => `Compte : ${user}`,
+                copyReceipt: 'Copier ID',
+                copied: 'Copié !',
+                forgetReceipt: 'Oublier',
+                verifyingSaved: 'Vérification du reçu enregistré...',
+                verifyOffline: 'Impossible de joindre Pugland pour vérifier votre reçu.',
+                retryVerify: 'Réessayer',
                 quotaLeft: (rem, max) => `Messages 1.5 Pro restants aujourd'hui : ${rem} / ${max}`,
                 header10: 'Modèle 1.0 (Gratuit)',
                 header15: 'Modèle 1.5 (Pro)',
@@ -581,7 +809,7 @@
                 freeList: ['Modèle 1.0 (rapide, réponses simples)', 'Messages illimités', 'Calculatrice intégrée', 'Pas d\'envoi d\'images'],
                 proTitle: 'Pro (Modèle 1.5)',
                 proPrice: '0.05 Rent<span>Paiement unique (+10% taxe Rent)</span>',
-                proList: ['<strong>Débloquez le Modèle 1.5 (Pro)</strong>', '<strong>25 messages Pro par jour</strong>', 'Envoi de fichiers et analyse d\'images', 'Déblocage unique à vie'],
+                proList: ['<strong>Débloquez le Modèle 1.5 (Pro)</strong>', '<strong>25 messages Pro par jour</strong>', 'Messages illimités Modèle 1.0', 'Envoi de fichiers et analyse d\'images', 'Déblocage unique à vie'],
                 payBtn: 'Payer 0.05 Rent avec Pugland Pay',
                 creatingCheckout: 'Création de la session de paiement...',
                 connectingPay: 'Connexion à Pugland Pay...',
@@ -591,6 +819,7 @@
                 noSession: 'Aucune session de paiement active à vérifier.',
                 verifying: 'Vérification du paiement avec Pugland...',
                 verified: 'Paiement vérifié ! Modèle 1.5 (Pro) débloqué.',
+                verifiedWithReceipt: (receiptId) => `Paiement vérifié ! Reçu : ${receiptId}`,
                 pendingStatus: (st) => `Le statut du paiement est "${st}". Terminez d'abord le paiement dans la fenêtre.`,
                 verifyErr: (msg) => `Échec de la vérification : ${msg}`,
                 verifyBtn: 'J\'ai payé — Vérifier maintenant',
@@ -606,6 +835,8 @@
         var net = null;
         var isDarkMode = false;
         var activeSessionId = null;
+        var verifiedReceipt = null;
+        var startupVerifyState = 'idle';
 
         function t(key, ...args) {
             var val = (i18n[selectedLanguage] && i18n[selectedLanguage][key]) || i18n.en[key];
@@ -622,29 +853,118 @@
         }
         loadModel();
 
-        // Uses local server.py proxy on localhost; direct API on hosted origins (requires CORS on backend)
         async function puglandFetch(path, options) {
-            var isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-            if (isLocal) {
-                var localPath = path.replace('/pay-api/v1', '/api');
-                return await fetch(localPath, {
-                    method: (options && options.method) || 'GET',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: options && options.body
-                });
-            }
+            var headers = { 'Authorization': 'Bearer ' + PUGLAND_API_KEY };
+            if (options && options.body) headers['Content-Type'] = 'application/json';
             return await fetch(PUGLAND_API_BASE + path, {
                 method: (options && options.method) || 'GET',
-                headers: {
-                    'Authorization': 'Bearer ' + PUGLAND_API_KEY,
-                    'Content-Type': 'application/json'
-                },
+                headers: headers,
                 body: options && options.body
             });
         }
 
-        function isProUnlocked() { return localStorage.getItem('chatbot_pro_15_unlocked') === 'true'; }
-        function setProUnlocked() { localStorage.setItem('chatbot_pro_15_unlocked', 'true'); updateProUI(); }
+        function isProUnlocked() {
+            return Boolean(verifiedReceipt && verifiedReceipt.id && verifiedReceipt.status === 'completed');
+        }
+
+        function isMatchingProReceipt(receipt) {
+            if (!receipt) return false;
+            var id = receipt.receipt_id || receipt.id;
+            if (!id || receipt.status !== 'completed') return false;
+            if (receipt.item_name && String(receipt.item_name).trim().toLowerCase() !== PRO_ITEM_NAME.toLowerCase()) {
+                return false;
+            }
+            return true;
+        }
+
+        function saveVerifiedReceipt(receipt) {
+            var id = receipt.receipt_id || receipt.id;
+            verifiedReceipt = Object.assign({}, receipt, {
+                id: id,
+                receipt_id: id,
+                status: 'completed'
+            });
+            startupVerifyState = 'idle';
+            localStorage.setItem(RECEIPT_STORAGE_KEY, id);
+            localStorage.removeItem('chatbot_pro_15_unlocked');
+            updateProUI();
+        }
+
+        function forgetStoredReceipt() {
+            verifiedReceipt = null;
+            startupVerifyState = 'idle';
+            localStorage.removeItem(RECEIPT_STORAGE_KEY);
+            localStorage.removeItem('chatbot_pro_15_unlocked');
+            if (selectedModel === '1.5') {
+                selectedModel = '1.0';
+                document.getElementById('model-select').value = '1.0';
+                document.getElementById('warning-message').style.display = 'none';
+            }
+            updateProUI();
+        }
+
+        async function reverifyStoredReceipt() {
+            localStorage.removeItem('chatbot_pro_15_unlocked');
+            var savedId = (localStorage.getItem(RECEIPT_STORAGE_KEY) || '').trim();
+            if (!savedId) {
+                verifiedReceipt = null;
+                startupVerifyState = 'idle';
+                updateProUI();
+                return;
+            }
+
+            startupVerifyState = 'verifying';
+            updateProUI();
+
+            try {
+                var res = await puglandFetch('/pay-api/v1/receipts/' + encodeURIComponent(savedId));
+                if (res.ok) {
+                    var data = await res.json().catch(() => ({}));
+                    if (isMatchingProReceipt(data)) {
+                        saveVerifiedReceipt(data);
+                    } else {
+                        localStorage.removeItem(RECEIPT_STORAGE_KEY);
+                        verifiedReceipt = null;
+                        startupVerifyState = 'idle';
+                        updateProUI();
+                    }
+                    return;
+                }
+
+                if (res.status === 404) {
+                    if (savedId.startsWith('cs_live_')) {
+                        var res2 = await puglandFetch('/pay-api/v1/checkout-sessions/' + encodeURIComponent(savedId));
+                        if (res2.ok) {
+                            var s = await res2.json().catch(() => ({}));
+                            if (s.status === 'completed' && (!s.item_name || String(s.item_name).trim().toLowerCase() === PRO_ITEM_NAME.toLowerCase())) {
+                                saveVerifiedReceipt({
+                                    id: s.receipt_id || s.id,
+                                    receipt_id: s.receipt_id || s.id,
+                                    session_id: s.id,
+                                    status: 'completed',
+                                    item_name: s.item_name || PRO_ITEM_NAME,
+                                    payer_username: s.payer_username || null
+                                });
+                                return;
+                            }
+                        }
+                    }
+                    localStorage.removeItem(RECEIPT_STORAGE_KEY);
+                    verifiedReceipt = null;
+                    startupVerifyState = 'idle';
+                    updateProUI();
+                    return;
+                }
+
+                verifiedReceipt = null;
+                startupVerifyState = 'offline';
+                updateProUI();
+            } catch (err) {
+                verifiedReceipt = null;
+                startupVerifyState = 'offline';
+                updateProUI();
+            }
+        }
 
         function getTodayKey() {
             var now = new Date();
@@ -669,6 +989,15 @@
             document.getElementById('ui-models-title').textContent = t('models');
             document.getElementById('opt-10').textContent = t('opt10');
             document.getElementById('upgrade-pro-btn').textContent = t('upgradeBtn');
+            document.getElementById('open-restore-btn').textContent = t('restoreLink');
+            document.getElementById('pro-verify-retry-btn').textContent = t('retryVerify');
+            document.getElementById('pro-receipt-label').textContent = t('receiptLabel');
+            document.getElementById('copy-receipt-btn').textContent = t('copyReceipt');
+            document.getElementById('forget-receipt-btn').textContent = t('forgetReceipt');
+            document.getElementById('ui-restore-or').textContent = t('restoreOr');
+            document.getElementById('ui-restore-title').textContent = t('restoreTitle');
+            document.getElementById('restore-input').placeholder = t('restorePlaceholder');
+            document.getElementById('restore-submit-btn').textContent = t('restoreBtn');
             document.getElementById('user-input').placeholder = t('placeholder');
             document.getElementById('send-button').textContent = t('send');
             document.getElementById('file-button').textContent = t('uploadFile');
@@ -701,9 +1030,16 @@
             var proLabel = document.getElementById('pro-model-label');
             var proSubtext = document.getElementById('pro-subtext');
             var upgradeBtn = document.getElementById('upgrade-pro-btn');
+            var openRestoreBtn = document.getElementById('open-restore-btn');
+            var verifyStatusBox = document.getElementById('pro-verify-status');
+            var verifyStatusText = document.getElementById('pro-verify-text');
+            var verifyRetryBtn = document.getElementById('pro-verify-retry-btn');
             var quotaBox = document.getElementById('pro-quota-box');
             var quotaText = document.getElementById('pro-quota-text');
             var quotaBar = document.getElementById('pro-quota-bar');
+            var receiptBox = document.getElementById('pro-receipt-box');
+            var receiptPayer = document.getElementById('pro-receipt-payer');
+            var receiptIdEl = document.getElementById('pro-receipt-id');
             var limitWarning = document.getElementById('pro-limit-warning');
             var sendBtn = document.getElementById('send-button');
             var fileBtn = document.getElementById('file-button');
@@ -717,7 +1053,18 @@
                 proLabel.innerHTML = `<span>${t('proModelUnlocked')}</span><span class="pro-badge">${t('badgeUnlocked')}</span>`;
                 proSubtext.textContent = t('proSubUnlocked');
                 upgradeBtn.style.display = 'none';
+                openRestoreBtn.style.display = 'none';
+                verifyStatusBox.style.display = 'none';
                 quotaBox.style.display = 'block';
+                receiptBox.style.display = 'block';
+
+                if (verifiedReceipt.payer_username) {
+                    receiptPayer.textContent = t('paidBy', verifiedReceipt.payer_username);
+                    receiptPayer.style.display = 'block';
+                } else {
+                    receiptPayer.style.display = 'none';
+                }
+                receiptIdEl.textContent = verifiedReceipt.id;
 
                 var remaining = getProMessagesRemaining();
                 quotaText.textContent = t('quotaLeft', remaining, PRO_DAILY_LIMIT);
@@ -730,7 +1077,29 @@
                 proLabel.innerHTML = `<span>${t('proModelLocked')}</span><span class="pro-badge">${t('badgeLocked')}</span>`;
                 proSubtext.textContent = t('proSubLocked');
                 upgradeBtn.style.display = 'block';
+                openRestoreBtn.style.display = 'block';
                 quotaBox.style.display = 'none';
+                receiptBox.style.display = 'none';
+
+                if (startupVerifyState === 'verifying') {
+                    verifyStatusBox.className = 'pro-verify-status';
+                    verifyStatusBox.style.display = 'block';
+                    verifyStatusText.textContent = t('verifyingSaved');
+                    verifyRetryBtn.style.display = 'none';
+                } else if (startupVerifyState === 'offline') {
+                    verifyStatusBox.className = 'pro-verify-status offline';
+                    verifyStatusBox.style.display = 'block';
+                    verifyStatusText.textContent = t('verifyOffline');
+                    verifyRetryBtn.style.display = 'inline-block';
+                } else {
+                    verifyStatusBox.style.display = 'none';
+                }
+
+                if (selectedModel === '1.5') {
+                    selectedModel = '1.0';
+                    document.getElementById('model-select').value = '1.0';
+                    document.getElementById('warning-message').style.display = 'none';
+                }
             }
 
             if (selectedModel === '1.5') {
@@ -740,12 +1109,25 @@
                 fileBtn.style.display = 'inline-block';
                 limitWarning.style.display = rem <= 0 ? 'block' : 'none';
                 sendBtn.disabled = rem <= 0;
+                fileBtn.disabled = rem <= 0;
             } else {
                 headerModelLabel.textContent = t('header10');
                 headerQuotaLabel.textContent = t('unlimited');
                 fileBtn.style.display = 'none';
                 limitWarning.style.display = 'none';
                 sendBtn.disabled = false;
+                fileBtn.disabled = false;
+            }
+        }
+
+        function copyReceiptId() {
+            if (!verifiedReceipt || !verifiedReceipt.id) return;
+            var btn = document.getElementById('copy-receipt-btn');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(verifiedReceipt.id).then(function() {
+                    btn.textContent = t('copied');
+                    setTimeout(function() { btn.textContent = t('copyReceipt'); }, 1500);
+                }).catch(function() {});
             }
         }
 
@@ -761,12 +1143,15 @@
             updateProUI();
         }
 
-        function openProModal() {
+        function openProModal(focusRestore) {
             document.getElementById('pro-overlay').style.display = 'block';
             document.getElementById('pro-modal').style.display = 'block';
             document.getElementById('plans-view').style.display = 'block';
             document.getElementById('iframe-wrapper').style.display = 'none';
             setCheckoutStatus('', '');
+            if (focusRestore) {
+                document.getElementById('restore-input').focus();
+            }
         }
 
         function closeProModal() {
@@ -781,6 +1166,63 @@
             el.style.display = type ? 'block' : 'none';
         }
 
+        async function restoreProPurchase() {
+            var inputEl = document.getElementById('restore-input');
+            var btn = document.getElementById('restore-submit-btn');
+            var query = inputEl.value.trim();
+            if (!query) {
+                setCheckoutStatus('error', t('restoreEmpty'));
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = t('restoring');
+            setCheckoutStatus('info', t('restoring'));
+
+            try {
+                var matchedReceipt = null;
+
+                if (/^(rcpt_live_|cs_live_)/i.test(query)) {
+                    var res = await puglandFetch('/pay-api/v1/receipts/' + encodeURIComponent(query));
+                    var data = await res.json().catch(() => ({}));
+                    if (res.status === 404) {
+                        setCheckoutStatus('error', t('restoreNotFoundId'));
+                        return;
+                    }
+                    if (!res.ok) throw new Error(data.error || data.message || ('HTTP ' + res.status));
+                    if (!isMatchingProReceipt(data)) {
+                        setCheckoutStatus('error', t('restoreWrongItem'));
+                        return;
+                    }
+                    matchedReceipt = data;
+                } else {
+                    var url = '/pay-api/v1/receipts?payer_username=' + encodeURIComponent(query) +
+                        '&item_name=' + encodeURIComponent(PRO_ITEM_NAME) + '&limit=1';
+                    var res2 = await puglandFetch(url);
+                    var data2 = await res2.json().catch(() => ({}));
+                    if (!res2.ok) throw new Error(data2.error || data2.message || ('HTTP ' + res2.status));
+                    var list = Array.isArray(data2.receipts) ? data2.receipts : [];
+                    if (!list.length || !isMatchingProReceipt(list[0])) {
+                        setCheckoutStatus('error', t('restoreNotFoundUser'));
+                        return;
+                    }
+                    matchedReceipt = list[0];
+                }
+
+                saveVerifiedReceipt(matchedReceipt);
+                document.getElementById('model-select').value = '1.5';
+                selectModel();
+                inputEl.value = '';
+                setCheckoutStatus('success', t('restoreSuccess', verifiedReceipt.id));
+                setTimeout(closeProModal, 1400);
+            } catch (err) {
+                setCheckoutStatus('error', t('restoreErr', err.message));
+            } finally {
+                btn.disabled = false;
+                btn.textContent = t('restoreBtn');
+            }
+        }
+
         async function startPuglandCheckout() {
             var btn = document.getElementById('start-checkout-btn');
             btn.disabled = true;
@@ -791,10 +1233,11 @@
                 var res = await puglandFetch('/pay-api/v1/checkout-sessions', {
                     method: 'POST',
                     body: JSON.stringify({
-                        item_name: 'Model 1.5 Pro Upgrade',
+                        item_name: PRO_ITEM_NAME,
                         description: 'One-time unlock for Model 1.5 Pro (25 messages/day + image uploads)',
                         amount_rent: '0.05',
-                        metadata: { order_id: 'pro15_' + Date.now() }
+                        return_origin: /^https?:\/\//i.test(location.origin) ? location.origin : '',
+                        metadata: { order_id: 'pro15_' + Date.now(), plan: 'pro_1_5' }
                     })
                 });
 
@@ -820,24 +1263,58 @@
             }
         }
 
-        async function verifyPuglandSession(sessionId) {
-            if (!sessionId) {
+        async function verifyPuglandSession(sessionId, receiptId) {
+            if (!sessionId && !receiptId) {
                 setCheckoutStatus('error', t('noSession'));
                 return;
             }
             setCheckoutStatus('info', t('verifying'));
 
             try {
+                if (receiptId) {
+                    var directRes = await puglandFetch('/pay-api/v1/receipts/' + encodeURIComponent(receiptId));
+                    if (directRes.ok) {
+                        var directData = await directRes.json().catch(() => ({}));
+                        if (isMatchingProReceipt(directData)) {
+                            saveVerifiedReceipt(directData);
+                            setCheckoutStatus('success', t('verifiedWithReceipt', verifiedReceipt.id));
+                            document.getElementById('model-select').value = '1.5';
+                            selectModel();
+                            setTimeout(closeProModal, 1600);
+                            return;
+                        }
+                    }
+                }
+
                 var res = await puglandFetch('/pay-api/v1/checkout-sessions/' + encodeURIComponent(sessionId));
                 var session = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(session.error || session.message || ('HTTP ' + res.status));
 
                 if (session.status === 'completed') {
-                    setProUnlocked();
-                    setCheckoutStatus('success', t('verified'));
+                    var receiptObj = null;
+                    var lookupId = session.receipt_id || session.id;
+                    if (lookupId) {
+                        var rRes = await puglandFetch('/pay-api/v1/receipts/' + encodeURIComponent(lookupId));
+                        if (rRes.ok) {
+                            var rData = await rRes.json().catch(() => ({}));
+                            if (isMatchingProReceipt(rData)) receiptObj = rData;
+                        }
+                    }
+                    if (!receiptObj) {
+                        receiptObj = {
+                            id: session.receipt_id || session.id,
+                            receipt_id: session.receipt_id || session.id,
+                            session_id: session.id,
+                            status: 'completed',
+                            item_name: session.item_name || PRO_ITEM_NAME,
+                            payer_username: session.payer_username || null
+                        };
+                    }
+                    saveVerifiedReceipt(receiptObj);
+                    setCheckoutStatus('success', t('verifiedWithReceipt', verifiedReceipt.id));
                     document.getElementById('model-select').value = '1.5';
                     selectModel();
-                    setTimeout(closeProModal, 1200);
+                    setTimeout(closeProModal, 1600);
                 } else {
                     setCheckoutStatus('info', t('pendingStatus', session.status || 'pending'));
                 }
@@ -849,7 +1326,7 @@
         window.addEventListener('message', async function(event) {
             if (event.origin !== PUGLAND_API_BASE) return;
             if (event.data && event.data.type === 'pugland.pay.completed') {
-                await verifyPuglandSession(event.data.session_id || activeSessionId);
+                await verifyPuglandSession(event.data.session_id || activeSessionId, event.data.receipt_id || null);
             }
         });
 
@@ -987,7 +1464,17 @@
             if (event.key === 'Enter') handleSendClick();
         });
 
+        document.getElementById('restore-input').addEventListener('keydown', function(event) {
+            if (event.key === 'Enter') restoreProPurchase();
+        });
+
+        setInterval(updateProUI, 60000);
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden) updateProUI();
+        });
+
         applyTranslations();
+        reverifyStoredReceipt();
     </script>
 </body>
 </html>
